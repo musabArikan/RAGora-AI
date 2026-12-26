@@ -1,0 +1,22 @@
+{
+  "name": "ragora-ai",
+  "version": "1.0.0",
+  "description": "RAGora AI — PostgreSQL pgvector Hibrit Arama & Gemini RAG Ürün Kataloğu",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js",
+    "seed:reindex": "node seed.js --reindex",
+    "seed:reset": "node seed.js --reset",
+    "seed:sync-images": "node seed.js --sync-images",
+    "db:push-cloud": "node scripts/pushToCloudDb.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.3"
+  }
+}

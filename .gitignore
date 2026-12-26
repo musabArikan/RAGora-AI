@@ -1,0 +1,20 @@
+# Bağımlılıklar
+node_modules/
+
+# Gizli Ortam Değişkenleri (.env.example hariç)
+.env
+.env.*
+!.env.example
+
+# Vercel & Dağıtım
+.vercel/
+
+# Geçici Görsel Denetim Dosyaları & Loglar
+contact_sheet*.jpg
+*.log
+npm-debug.log*
+
+# İşletim Sistemi Artıkları
+.DS_Store
+Thumbs.db
+desktop.ini

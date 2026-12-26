@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <script>
+    // Varsayılan tema AÇIK TEMA; yalnızca kullanıcı açıkça koyu/sistem seçtiyse uygulanır.
+    try {
+      const savedScheme = localStorage.getItem('color-scheme');
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (savedScheme === 'dark') {
+        meta.content = 'dark';
+      } else if (savedScheme === 'system') {
+        meta.content = 'light dark';
+      }
+    } catch { }
+  </script>
+  <title>RAGora — Hibrit Arama &amp; RAG Katalog</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&subset=latin-ext&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+  <!-- Sade Üst Navigasyon Çubuğu (64px Sticky) -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <button type="button" id="mobileFilterToggle" class="icon-btn mobile-only" aria-label="Filtreleri Aç/Kapat"
+          aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+            <line x1="10" y1="18" x2="14" y2="18"></line>
+          </svg>
+        </button>
+
+        <a href="/" class="brand-logo" aria-label="RAGora Ana Sayfa">
+          <svg class="brand-emblem" width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+            <rect width="38" height="38" rx="10" fill="#EA580C"></rect>
+            <path d="M14.5 14.2V11.4C14.5 8.97 16.51 7 19 7C21.49 7 23.5 8.97 23.5 11.4V14.2" stroke="#FFFFFF"
+              stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M10.4 13.8H27.6C28.35 13.8 28.97 14.37 29.04 15.12L30.2 28.75C30.33 30.25 29.15 31.5 27.64 31.5H10.36C8.85 31.5 7.67 30.25 7.8 28.75L8.96 15.12C9.03 14.37 9.65 13.8 10.4 13.8Z"
+              fill="#FFFFFF"></path>
+            <circle cx="18" cy="22" r="4.1" stroke="#0F172A" stroke-width="2.3"></circle>
+            <line x1="21.1" y1="25.1" x2="24.5" y2="28.5" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round"></line>
+            <circle cx="18" cy="22" r="1.25" fill="#EA580C"></circle>
+          </svg>
+          <span class="brand-text">
+            <span class="brand-wordmark"><strong>RAG</strong><span>ora</span></span>
+            <small>Hibrit Arama &amp; RAG Katalog</small>
+          </span>
+        </a>
+      </div>
+
+      <!-- Tek Satır Hibrit Arama Çubuğu -->
+      <form id="searchForm" class="hybrid-search-form" role="search">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+        </span>
+        <input type="search" id="searchInput" name="q"
+          placeholder="Aradığınız ürün, marka, içindekiler veya barkodu yazınız..."
+          autocomplete="off" aria-label="Katalogda ara">
+        <button type="button" id="clearSearchBtn" class="search-clear-btn" hidden
+          aria-label="Aramayı temizle">×</button>
+        <button type="submit" class="search-submit-btn">Ara</button>
+      </form>
+
+      <!-- Sade Sağ Kontroller -->
+      <div class="topbar-actions">
+        <button type="button" id="openAiSettingsBtn" class="ai-status-btn" title="Model ve Bağlantı Ayarları">
+          <span class="status-dot" id="aiStatusDot" aria-hidden="true"></span>
+          <span class="btn-label" id="aiStatusLabel">Model Ayarları</span>
+        </button>
+
+        <button type="button" id="openAddProductBtn" class="btn btn-outline">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span class="btn-label">Ürün Ekle</span>
+        </button>
+
+        <button type="button" id="themeToggleBtn" class="icon-btn theme-toggle-btn" title="Temayı Değiştir">
+          <span class="theme-option-dark">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="sr-only">Koyu temaya geç</span>
+          </span>
+          <span class="theme-option-light">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.5"></circle>
+              <line x1="12" y1="2" x2="12" y2="4.2"></line>
+              <line x1="12" y1="19.8" x2="12" y2="22"></line>
+              <line x1="4.93" y1="4.93" x2="6.49" y2="6.49"></line>
+              <line x1="17.51" y1="17.51" x2="19.07" y2="19.07"></line>
+              <line x1="2" y1="12" x2="4.2" y2="12"></line>
+              <line x1="19.8" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="19.07" x2="6.49" y2="17.51"></line>
+              <line x1="17.51" y1="6.49" x2="19.07" y2="4.93"></line>
+            </svg>
+            <span class="sr-only">Açık temaya geç</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Aydınlık, Sıcak 2 Sütunlu E-Ticaret Vitrin Tanıtım Barı -->
+  <section class="hero-strip" id="heroStrip" aria-label="RAGora Hibrit Arama ve AI Asistan Vitrini">
+    <div class="hero-banner">
+      <button type="button" id="dismissHeroBtn" class="hero-dismiss-btn" title="Gizle"
+        aria-label="Tanıtım şeridini gizle">×</button>
+
+      <div class="hero-grid">
+        <!-- Sol Sütun: Etiket, Net Başlık, Kısa Açıklama ve İkonlu Hızlı Deneme Çipleri -->
+        <div class="hero-left">
+          <span class="hero-eyebrow">HİBRİT ARAMA &amp; RAG KATALOĞU</span>
+          <h2 class="hero-title">İçeriğe Göre Akıllı Arama Yapın veya AI Asistan'a Sorun</h2>
+          <p class="hero-desc">500 ürünlük gıda kataloğunda doğal dille arama yapın, palm yağı ve alerjenleri anında eleyin.</p>
+
+          <div class="hero-try-row">
+            <span class="hero-try-label">Hızlı dene:</span>
+            <div class="hero-demo-chips" id="heroDemoChips">
+              <button type="button" class="hero-demo-chip" data-hero-action="search" data-hero-query="Doğal arı ürünleri">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                </svg>
+                <span>Doğal arı ürünleri</span>
+              </button>
+              <button type="button" class="hero-demo-chip" data-hero-action="assistant"
+                data-hero-query="İçinde palm yağı olmayan 200 TL altı ekmeğe sürmelik kahvaltılıklar">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Palm yağsız 200 TL altı kahvaltılık</span>
+              </button>
+              <button type="button" class="hero-demo-chip" data-hero-action="assistant"
+                data-hero-query="Çölyak hastaları için 150 TL altı glutensiz atıştırmalıklar">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Çölyak dostu atıştırmalık</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sağ Sütun: 3 Sade Mini Mimari Kutusu + Turuncu CTA -->
+        <div class="hero-right">
+          <div class="hero-stats-row" aria-label="Katalog ve Arama Mimarisi">
+            <div class="hero-stat-box">
+              <strong class="tabular-nums" id="heroProductCount">500 Ürün</strong>
+              <span>16 kategori · 10 ülke</span>
+            </div>
+            <div class="hero-stat-box">
+              <strong>pgvector</strong>
+              <span>768-D anlamsal arama</span>
+            </div>
+            <div class="hero-stat-box">
+              <strong>SQL + RAG</strong>
+              <span>Doğrulanmış yanıtlar</span>
+            </div>
+          </div>
+
+          <button type="button" id="heroOpenAssistantBtn" class="btn btn-primary hero-cta-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>AI Asistanı Aç</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ana Çalışma Alanı (Sol Filtreler + Geniş 3 Sütun Katalog) -->
+  <div class="workspace" id="workspace">
+    <!-- Mobil Filtre Arka Planı -->
+    <div id="mobileFilterBackdrop" class="drawer-backdrop" hidden></div>
+
+    <!-- Sol Filtre Paneli (264px) -->
+    <aside class="filters-sidebar" id="filtersSidebar" aria-label="Ürün Filtreleri">
+      <div class="sidebar-header">
+        <div class="sidebar-title-wrap">
+          <h2>Filtreler</h2>
+          <span class="filter-count-pill" id="activeFilterCount" hidden>0</span>
+        </div>
+        <button type="button" id="resetFiltersBtn" class="link-btn">Temizle</button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- 1. Hızlı İçerik Filtreleri -->
+        <section class="filter-group">
+          <h3>Hızlı İçerik Filtreleri</h3>
+          <div class="quick-pills" id="excludePresetPills">
+            <button type="button" class="pill-toggle" data-exclude="palm yağı">Palm Yağı İçermesin</button>
+            <button type="button" class="pill-toggle" data-exclude="şeker">Şeker İçermesin</button>
+            <button type="button" class="pill-toggle" data-exclude="gluten">Gluten İçermesin</button>
+          </div>
+        </section>
+
+        <!-- 2. Menşei / Üretim Yeri (İlk 6 + Tümünü Göster) -->
+        <section class="filter-group">
+          <h3>Menşei / Üretim Yeri</h3>
+          <div id="originFacets" class="checkbox-list">
+            <p class="muted-small">Yükleniyor...</p>
+          </div>
+          <button type="button" id="toggleAllOriginsBtn" class="text-expand-btn" hidden>Tümünü göster</button>
+        </section>
+
+        <!-- 3. Fiyat Aralığı -->
+        <section class="filter-group">
+          <h3>Fiyat Aralığı (TL)</h3>
+          <div class="range-inputs">
+            <input type="number" id="minPriceInput" min="0" step="1" placeholder="En Az" aria-label="Minimum fiyat">
+            <span class="range-sep" aria-hidden="true">–</span>
+            <input type="number" id="maxPriceInput" min="0" step="1" placeholder="En Çok" aria-label="Maksimum fiyat">
+          </div>
+          <div class="quick-pills compact">
+            <button type="button" class="pill-preset" data-max-price="150">150 TL altı</button>
+            <button type="button" class="pill-preset" data-max-price="200">200 TL altı</button>
+            <button type="button" class="pill-preset" data-min-price="200">200 TL+</button>
+          </div>
+        </section>
+
+        <!-- 4. Sipariş Adedi -->
+        <section class="filter-group">
+          <h3>Minimum Sipariş</h3>
+          <input type="number" id="minOrdersInput" min="0" step="1" placeholder="Örn: 20" aria-label="Minimum sipariş adedi">
+          <div class="quick-pills compact">
+            <button type="button" class="pill-preset" data-min-orders="21">20+ sipariş</button>
+            <button type="button" class="pill-preset" data-min-orders="50">50+</button>
+            <button type="button" class="pill-preset" data-min-orders="100">100+</button>
+          </div>
+        </section>
+
+        <!-- 5. Detaylı İçerik Ekle / Hariç Tut (Açılır-Kapanır) -->
+        <details class="filter-accordion" id="ingredientsAccordion">
+          <summary><span>İçerik Ekle / Hariç Tut</span></summary>
+          <div class="accordion-body">
+            <label class="mini-label" for="excludeIngredientInput">İçermesin (Negatif)</label>
+            <div class="inline-add-row">
+              <input type="text" id="excludeIngredientInput" placeholder="Örn: soya, glikoz...">
+              <button type="button" id="addExcludeBtn" class="btn btn-sm btn-subtle">Ekle</button>
+            </div>
+            <div id="activeExcludeTags" class="tag-list"></div>
+
+            <label class="mini-label spaced" for="includeIngredientInput">İçersin (Pozitif)</label>
+            <div class="inline-add-row">
+              <input type="text" id="includeIngredientInput" placeholder="Örn: fındık, zeytinyağı...">
+              <button type="button" id="addIncludeBtn" class="btn btn-sm btn-subtle">Ekle</button>
+            </div>
+            <div id="activeIncludeTags" class="tag-list"></div>
+          </div>
+        </details>
+
+        <!-- 6. Ağırlık (Açılır-Kapanır) -->
+        <details class="filter-accordion" id="weightAccordion">
+          <summary><span>Ağırlık (Gram)</span></summary>
+          <div class="accordion-body">
+            <div class="range-inputs">
+              <input type="number" id="minWeightInput" min="0" step="10" placeholder="Min g" aria-label="Minimum ağırlık">
+              <span class="range-sep" aria-hidden="true">–</span>
+              <input type="number" id="maxWeightInput" min="0" step="10" placeholder="Max g" aria-label="Maksimum ağırlık">
+            </div>
+          </div>
+        </details>
+
+        <!-- 7. Eklenme Tarihi (Açılır-Kapanır) -->
+        <details class="filter-accordion" id="dateAccordion">
+          <summary><span>Eklenme Tarihi</span></summary>
+          <div class="accordion-body">
+            <input type="date" id="dateAfterInput" aria-label="Başlangıç eklenme tarihi">
+            <div class="quick-pills compact">
+              <button type="button" class="pill-preset" data-days-ago="7">Son 7 Gün</button>
+              <button type="button" class="pill-preset" data-days-ago="30">Son 1 Ay</button>
+              <button type="button" class="pill-preset" data-days-ago="90">Son 3 Ay</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 8. Marka, Üretici & Barkod (Açılır-Kapanır) -->
+        <details class="filter-accordion" id="brandAccordion">
+          <summary><span>Marka, Üretici &amp; Barkod</span></summary>
+          <div class="accordion-body">
+            <div class="stacked-inputs">
+              <input type="text" id="brandInput" placeholder="Marka (örn: HellenicGrove)" aria-label="Marka">
+              <input type="text" id="manufacturerInput" placeholder="Üretici firma" aria-label="Üretici firma">
+              <input type="text" id="barcodeInput" inputmode="numeric" maxlength="13" placeholder="Barkod (örn: 869...)" aria-label="Barkod">
+            </div>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <!-- Orta Katalog Alanı -->
+    <main class="catalog-main" id="catalogMain">
+      <!-- Sistem Durumu Bandı -->
+      <div id="systemBanner" class="system-banner" hidden role="status"></div>
+
+      <!-- Katalog Üst Çubuğu -->
+      <div class="catalog-toolbar">
+        <div class="toolbar-left">
+          <h1 id="catalogHeading">Ürün Kataloğu</h1>
+          <span class="result-meta" id="resultMeta">Yükleniyor...</span>
+          <span class="mode-badge" id="searchModeBadge" hidden></span>
+        </div>
+
+        <div class="toolbar-right">
+          <label for="sortSelect" class="sort-label">Sırala</label>
+          <select id="sortSelect" class="sort-select">
+            <option value="relevance">Önerilen / Hibrit Skor</option>
+            <option value="popular">En Çok Sipariş Edilen</option>
+            <option value="price_asc">En Düşük Fiyat</option>
+            <option value="price_desc">En Yüksek Fiyat</option>
+            <option value="newest">En Yeni Eklenen</option>
+            <option value="weight_desc">Ağırlık (Yüksekten Düşüğe)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Aktif Filtre Etiketleri -->
+      <div id="activeFilterChips" class="active-chips-bar" hidden></div>
+
+      <!-- Ürün Kartları Izgarası (Masaüstünde 3 sütun) -->
+      <section id="productGrid" class="product-grid" aria-live="polite"></section>
+
+      <!-- Sayfalama Çubuğu -->
+      <nav id="paginationBar" class="pagination-bar" aria-label="Sayfalama" hidden></nav>
+    </main>
+  </div>
+
+  <!-- Mobil Popup Arka Planı -->
+  <div id="assistantBackdrop" class="drawer-backdrop assistant-backdrop" hidden></div>
+
+  <!-- Sağ Alt Popup Penceresi: AI Asistan -->
+  <aside class="assistant-panel" id="assistantPanel" role="dialog" aria-label="AI Asistan" aria-hidden="true" hidden>
+    <div class="assistant-header">
+      <div class="assistant-title-row">
+        <span class="assistant-avatar" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <line x1="32" y1="6" x2="32" y2="11" stroke="#FDBA74" stroke-width="2.6" stroke-linecap="round"></line>
+            <circle cx="32" cy="5.5" r="2.3" fill="#EA580C"></circle>
+            <path d="M19 20.5C19 14.15 24.6 10 32 10C39.4 10 45 14.15 45 20.5H19Z" fill="#EA580C"></path>
+            <rect x="28" y="13" width="8" height="4" rx="2" fill="#FFFFFF"></rect>
+            <path d="M16 20.5H49.5C51.2 20.5 52.3 21.8 51.8 23.2C51.4 24.3 50.3 24.8 49 24.8H16.5C15.1 24.8 14.3 23.8 14.6 22.4C14.8 21.3 15.3 20.5 16 20.5Z"
+              fill="#FFFFFF"></path>
+            <rect x="14.5" y="29" width="4" height="9" rx="2" fill="#94A3B8"></rect>
+            <rect x="45.5" y="29" width="4" height="9" rx="2" fill="#94A3B8"></rect>
+            <rect x="18" y="24" width="28" height="20" rx="8.5" fill="#FFFFFF"></rect>
+            <rect x="21.5" y="27.2" width="21" height="12.5" rx="5.5" fill="#0F172A"></rect>
+            <circle cx="27.5" cy="32.6" r="2.3" fill="#FFFFFF"></circle>
+            <circle cx="36.5" cy="32.6" r="2.3" fill="#FFFFFF"></circle>
+            <circle cx="28.2" cy="31.9" r="0.7" fill="#FDBA74"></circle>
+            <circle cx="37.2" cy="31.9" r="0.7" fill="#FDBA74"></circle>
+            <path d="M29 36.4C30.4 37.8 33.6 37.8 35 36.4" stroke="#F97316" stroke-width="2" stroke-linecap="round"></path>
+            <path d="M14 58C14.6 50.8 19.6 46.5 27.5 46.5H36.5C44.4 46.5 49.4 50.8 50 58H14Z" fill="#FFFFFF"></path>
+            <path d="M22.5 46.5H41.5L43 58H21L22.5 46.5Z" fill="#EA580C"></path>
+            <rect x="27" y="51.5" width="10" height="4.2" rx="1.5" fill="#FFFFFF"></rect>
+            <line x1="25" y1="46.5" x2="25" y2="50" stroke="#0F172A" stroke-width="2" stroke-linecap="round"></line>
+            <line x1="39" y1="46.5" x2="39" y2="50" stroke="#0F172A" stroke-width="2" stroke-linecap="round"></line>
+          </svg>
+        </span>
+        <div class="assistant-title-meta">
+          <h2>AI Asistan</h2>
+          <p class="assistant-sub" id="assistantEngineMeta">Hibrit SQL + pgvector</p>
+        </div>
+      </div>
+      <div class="assistant-header-actions">
+        <button type="button" id="clearChatBtn" class="icon-btn popup-icon-btn" title="Sohbeti Temizle"
+          aria-label="Sohbeti Temizle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+          </svg>
+        </button>
+        <button type="button" id="closeAssistantBtn" class="icon-btn popup-icon-btn" title="AI Asistanı Kapat"
+          aria-label="AI Asistanı Kapat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="chatMessages" class="chat-messages" aria-live="polite">
+      <div class="chat-welcome">
+        <p>Merhaba! Doğal dilde sorduğunuz soruları katalogdaki 500 gerçek ürün, içerik ve fiyat verisiyle anında eşleştiriyorum.</p>
+        <div class="prompt-suggestions" id="promptSuggestions">
+          <button type="button" class="suggestion-chip"
+            data-prompt="İçinde palm yağı olmayan 200 TL altı ekmeğe sürmelik kahvaltılıklar">
+            <span class="suggestion-kicker">Kahvaltılık · Palm Yağsız</span>
+            <span class="suggestion-text">200 TL altı ekmeğe sürmelik palm yağsız ürünler</span>
+          </button>
+          <button type="button" class="suggestion-chip"
+            data-prompt="Çölyak hastaları için 150 TL altı glutensiz atıştırmalıklar">
+            <span class="suggestion-kicker">Özel Beslenme · Glutensiz</span>
+            <span class="suggestion-text">Çölyak dostu 150 TL altı glutensiz atıştırmalıklar</span>
+          </button>
+          <button type="button" class="suggestion-chip"
+            data-prompt="20'den fazla sipariş edilmiş Yunan malı ürünler">
+            <span class="suggestion-kicker">Menşei &amp; Popülerlik</span>
+            <span class="suggestion-text">20'den fazla sipariş edilmiş Yunan malı ürünler</span>
+          </button>
+          <button type="button" class="suggestion-chip"
+            data-prompt="Barkodu 8690123456002 olan ürünün üreticisi ve içeriği nedir?">
+            <span class="suggestion-kicker">Barkod Doğrulama</span>
+            <span class="suggestion-text">8690123456002 barkodlu ürünün üreticisi ve içeriği</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <form id="chatForm" class="chat-composer">
+      <div class="chat-composer-box">
+        <label for="chatInput" class="sr-only">AI Asistana soru sor</label>
+        <textarea id="chatInput" rows="1"
+          placeholder="Örn: Palm yağsız 200 TL altı kahvaltılık veya doğal bal öner..."></textarea>
+        <div class="chat-composer-footer">
+          <span class="composer-hint">Enter ile gönder · Shift+Enter yeni satır</span>
+          <button type="submit" id="chatSendBtn" class="btn btn-primary chat-send-btn">
+            <span>Gönder</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </form>
+  </aside>
+
+  <!-- Sağ Alt Yüzen Market Çalışanı Robot Maskotlu AI Asistan Başlatıcı -->
+  <div class="assistant-launcher" id="assistantLauncher">
+    <div class="assistant-callout" id="assistantCallout">
+      <button type="button" id="calloutTriggerBtn" class="callout-trigger-btn">
+        <span class="callout-online-dot" aria-hidden="true"></span>
+        <span>AI Asistan · Soru Sor</span>
+      </button>
+    </div>
+
+    <button type="button" id="toggleAssistantBtn" class="assistant-fab" aria-expanded="false"
+      aria-controls="assistantPanel" aria-label="AI Asistanı Aç">
+      <span class="fab-icon-mascot" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+          <line x1="32" y1="5.5" x2="32" y2="10.5" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round"></line>
+          <circle cx="32" cy="5" r="2.4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6"></circle>
+          <path d="M18.5 20C18.5 13.6 24.4 9.5 32 9.5C39.6 9.5 45.5 13.6 45.5 20H18.5Z" fill="#FFFFFF"
+            stroke="#0F172A" stroke-width="2"></path>
+          <rect x="27.5" y="12.8" width="9" height="4" rx="2" fill="#EA580C"></rect>
+          <path d="M15.5 20H50C51.6 20 52.8 21.3 52.3 22.8C51.9 23.9 50.8 24.4 49.4 24.4H16.2C14.8 24.4 13.9 23.4 14.2 22C14.4 20.9 14.9 20 15.5 20Z"
+            fill="#0F172A"></path>
+          <rect x="13.5" y="29" width="4.2" height="9.5" rx="2.1" fill="#0F172A"></rect>
+          <rect x="46.3" y="29" width="4.2" height="9.5" rx="2.1" fill="#0F172A"></rect>
+          <rect x="17.5" y="24" width="29" height="20.5" rx="9" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"></rect>
+          <rect x="21" y="27.5" width="22" height="13" rx="5.8" fill="#0F172A"></rect>
+          <circle cx="27.5" cy="33" r="2.4" fill="#FFFFFF"></circle>
+          <circle cx="36.5" cy="33" r="2.4" fill="#FFFFFF"></circle>
+          <circle cx="28.3" cy="32.2" r="0.8" fill="#FDBA74"></circle>
+          <circle cx="37.3" cy="32.2" r="0.8" fill="#FDBA74"></circle>
+          <path d="M28.8 37C30.4 38.6 33.6 38.6 35.2 37" stroke="#FB923C" stroke-width="2.1" stroke-linecap="round"></path>
+          <rect x="28.5" y="44.2" width="7" height="3.2" rx="1.4" fill="#0F172A"></rect>
+          <path d="M13 59C13.8 51.2 19.2 46.8 27.2 46.8H36.8C44.8 46.8 50.2 51.2 51 59H13Z" fill="#0F172A"></path>
+          <path d="M21.8 46.8H42.2L44 59H20L21.8 46.8Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6"></path>
+          <path d="M24.2 46.8V50.4M39.8 46.8V50.4" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round"></path>
+          <rect x="26.5" y="52.2" width="11" height="4.4" rx="1.6" fill="#EA580C"></rect>
+        </svg>
+      </span>
+      <span class="fab-icon-close" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </span>
+    </button>
+  </div>
+
+  <!-- MODAL 1: Model & Bağlantı Ayarları -->
+  <dialog id="aiSettingsDialog" class="app-dialog" closedby="any" aria-labelledby="aiSettingsTitle">
+    <div class="dialog-header">
+      <div>
+        <h2 id="aiSettingsTitle">Model &amp; Bağlantı Ayarları</h2>
+        <p class="dialog-subtitle">Arama ve AI Asistan motorunu sunucuyu yeniden başlatmadan değiştirebilirsiniz.</p>
+      </div>
+      <button type="button" class="icon-btn dialog-close-btn" data-close-dialog aria-label="Pencereyi Kapat">×</button>
+    </div>
+
+    <form id="aiSettingsForm" class="dialog-body">
+      <div class="provider-tabs" role="radiogroup" aria-label="Sağlayıcı Seçimi">
+        <label class="provider-card">
+          <input type="radio" name="provider" value="ollama" checked>
+          <span class="provider-card-content">
+            <strong>Local (Ollama)</strong>
+            <small>nomic-embed-text + qwen2.5:3b</small>
+          </span>
+        </label>
+        <label class="provider-card">
+          <input type="radio" name="provider" value="gemini">
+          <span class="provider-card-content">
+            <strong>Google Gemini</strong>
+            <small>gemini-embedding-001 (768)</small>
+          </span>
+        </label>
+        <label class="provider-card">
+          <input type="radio" name="provider" value="openai">
+          <span class="provider-card-content">
+            <strong>OpenAI Uyumlu</strong>
+            <small>text-embedding-3-small (768)</small>
+          </span>
+        </label>
+      </div>
+
+      <!-- Ollama Alanları -->
+      <fieldset class="provider-section" data-provider-panel="ollama">
+        <legend>Ollama (Yerel Sunucu)</legend>
+        <div class="form-grid">
+          <label class="field full">
+            <span>Ollama Base URL</span>
+            <input type="url" id="ollamaBaseUrl" placeholder="http://localhost:11434">
+          </label>
+          <label class="field">
+            <span>Dil Modeli</span>
+            <input type="text" id="ollamaLlmModel" placeholder="qwen2.5:3b">
+          </label>
+          <label class="field">
+            <span>Embedding Modeli (768 boyut)</span>
+            <input type="text" id="ollamaEmbedModel" placeholder="nomic-embed-text">
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Gemini Alanları -->
+      <fieldset class="provider-section" data-provider-panel="gemini" hidden>
+        <legend>Google Gemini REST API</legend>
+        <div class="form-grid">
+          <label class="field full">
+            <span>GEMINI_API_KEY <small id="geminiKeyStatus" class="key-status"></small></span>
+            <input type="password" id="geminiApiKey" autocomplete="off"
+              placeholder="Yeni API anahtarı girin (boş bırakılırsa mevcut korunur)">
+          </label>
+          <label class="field">
+            <span>Dil Modeli (Interactions API)</span>
+            <input type="text" id="geminiLlmModel" placeholder="gemini-3.5-flash-lite">
+          </label>
+          <label class="field">
+            <span>Embedding Modeli (768 boyut)</span>
+            <input type="text" id="geminiEmbedModel" placeholder="gemini-embedding-001">
+          </label>
+        </div>
+        <p class="field-note">Bilgi: 768 boyutlu çıktı veren güncel gemini-embedding-001 modeli RETRIEVAL_DOCUMENT / RETRIEVAL_QUERY görev türleriyle kullanılır.</p>
+      </fieldset>
+
+      <!-- OpenAI Alanları -->
+      <fieldset class="provider-section" data-provider-panel="openai" hidden>
+        <legend>OpenAI Uyumlu REST API</legend>
+        <div class="form-grid">
+          <label class="field full">
+            <span>OPENAI_API_KEY <small id="openaiKeyStatus" class="key-status"></small></span>
+            <input type="password" id="openaiApiKey" autocomplete="off"
+              placeholder="sk-... (boş bırakılırsa mevcut korunur)">
+          </label>
+          <label class="field full">
+            <span>Base URL</span>
+            <input type="url" id="openaiBaseUrl" placeholder="https://api.openai.com/v1">
+          </label>
+          <label class="field">
+            <span>Dil Modeli</span>
+            <input type="text" id="openaiLlmModel" placeholder="gpt-4o-mini">
+          </label>
+          <label class="field">
+            <span>Embedding Modeli (768 boyut)</span>
+            <input type="text" id="openaiEmbedModel" placeholder="text-embedding-3-small">
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Tema Tercihi -->
+      <fieldset class="provider-section">
+        <legend>Görünüm Teması</legend>
+        <div class="theme-radio-row" role="radiogroup" aria-label="Renk teması">
+          <label class="radio-chip"><input type="radio" name="themeScheme" value="system"><span>Sistem</span></label>
+          <label class="radio-chip"><input type="radio" name="themeScheme" value="light" checked><span>Açık</span></label>
+          <label class="radio-chip"><input type="radio" name="themeScheme" value="dark"><span>Koyu</span></label>
+        </div>
+      </fieldset>
+
+      <div class="dialog-utility-bar">
+        <button type="button" id="testAiBtn" class="btn btn-outline">Bağlantıyı Test Et</button>
+        <button type="button" id="reindexEmbeddingsBtn" class="btn btn-subtle">Vektörleri Yeniden Oluştur</button>
+      </div>
+      <div id="aiSettingsFeedback" class="feedback-box" hidden role="status"></div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-subtle" data-close-dialog>Vazgeç</button>
+        <button type="submit" class="btn btn-primary">Ayarları Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 2: Yeni Ürün Ekle -->
+  <dialog id="addProductDialog" class="app-dialog" closedby="any" aria-labelledby="addProductTitle">
+    <div class="dialog-header">
+      <div>
+        <h2 id="addProductTitle">Yeni Ürün Ekle</h2>
+        <p class="dialog-subtitle">Ürün PostgreSQL'e kaydedilir ve 768 boyutlu arama vektörü otomatik oluşturulur.</p>
+      </div>
+      <button type="button" class="icon-btn dialog-close-btn" data-close-dialog aria-label="Pencereyi Kapat">×</button>
+    </div>
+
+    <form id="addProductForm" class="dialog-body">
+      <div class="form-grid">
+        <label class="field full">
+          <span>Ürün Adı *</span>
+          <input type="text" name="name" required placeholder="Örn: Organik Kavrulmuş Badem Ezmesi">
+        </label>
+        <label class="field">
+          <span>Marka *</span>
+          <input type="text" name="brand" required placeholder="Örn: EgeDoğa">
+        </label>
+        <label class="field">
+          <span>Üretici Firma *</span>
+          <input type="text" name="manufacturer" required placeholder="Örn: İzmir Doğal Gıda A.Ş.">
+        </label>
+        <label class="field">
+          <span>Menşei / Ülke *</span>
+          <input type="text" name="origin" required list="originDatalist" placeholder="Türkiye">
+          <datalist id="originDatalist">
+            <option value="Türkiye"></option>
+            <option value="Yunanistan"></option>
+            <option value="İtalya"></option>
+            <option value="Almanya"></option>
+            <option value="İspanya"></option>
+            <option value="Belçika"></option>
+            <option value="Fransa"></option>
+            <option value="Japonya"></option>
+            <option value="Hollanda"></option>
+            <option value="İngiltere"></option>
+          </datalist>
+        </label>
+        <label class="field">
+          <span>Barkod (13 Hane) *</span>
+          <div class="inline-add-row">
+            <input type="text" name="barcode" id="newBarcodeInput" required pattern="[0-9]{13}" maxlength="13"
+              inputmode="numeric" placeholder="8690123456999">
+            <button type="button" id="generateBarcodeBtn" class="btn btn-sm btn-subtle"
+              title="Rastgele 13 haneli barkod üret">Üret</button>
+          </div>
+        </label>
+        <label class="field">
+          <span>Fiyat (TL) *</span>
+          <input type="number" name="price" required min="0" step="0.01" placeholder="149.90">
+        </label>
+        <label class="field">
+          <span>Ağırlık (Gram) *</span>
+          <input type="number" name="weight_grams" required min="1" step="1" placeholder="300">
+        </label>
+        <label class="field">
+          <span>Başlangıç Sipariş Adedi</span>
+          <input type="number" name="order_count" min="0" step="1" value="0">
+        </label>
+        <label class="field full">
+          <span>Görsel URL (İsteğe bağlı)</span>
+          <input type="text" name="image_url" placeholder="/images/products/nut-butter-1.jpg">
+        </label>
+        <label class="field full">
+          <span>İçindekiler (Virgülle ayırın) *</span>
+          <input type="text" name="ingredients" required placeholder="kavrulmuş badem, ayçiçek yağı, deniz tuzu">
+        </label>
+        <label class="field full">
+          <span>Ürün Açıklaması *</span>
+          <textarea name="description" rows="3" required
+            placeholder="Ürünün tadı, kullanım alanı ve öne çıkan özelliklerini yazın..."></textarea>
+        </label>
+      </div>
+
+      <div id="addProductFeedback" class="feedback-box" hidden role="status"></div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-subtle" data-close-dialog>Vazgeç</button>
+        <button type="submit" id="saveProductBtn" class="btn btn-primary">Ürünü Kaydet ve Vektörle</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 3: Ürün Detay Penceresi (2 Sütunlu Düzen) -->
+  <dialog id="productDetailDialog" class="app-dialog detail-dialog" closedby="any" aria-labelledby="detailProductTitle">
+    <div class="dialog-header">
+      <div class="dialog-header-title">
+        <span class="detail-brand-pill" id="detailBrandOrigin"></span>
+        <h2 id="detailProductTitle">Ürün Detayı</h2>
+      </div>
+      <button type="button" class="icon-btn dialog-close-btn" data-close-dialog aria-label="Pencereyi Kapat">×</button>
+    </div>
+    <div id="productDetailBody" class="dialog-body detail-dialog-body"></div>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+
+</html>

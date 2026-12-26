@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: trendmaya-pgvector
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-trendmaya}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-trendmaya123}
+      POSTGRES_DB: ${DB_NAME:-trendmaya_db}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-trendmaya} -d ${DB_NAME:-trendmaya_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgvector_data:
