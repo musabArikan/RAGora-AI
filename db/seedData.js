@@ -1,5 +1,10 @@
 'use strict';
 
+const {
+  buildGeneratedProductEnglish,
+  translateProductToEnglish,
+} = require('./englishCatalog');
+
 /**
  * TrendMaya AI — 500 Ürünlük Gerçekçi Gurme & Doğal Gıda Kataloğu (Seed Data)
  *
@@ -1539,10 +1544,15 @@ function getBaseTestProducts() {
 }
 
 function getSeedProducts() {
-  const products = getBaseTestProducts().map((item) => ({
-    ...item,
-    image_url: resolveProductImage(item),
-  }));
+  const products = getBaseTestProducts().map((item) => {
+    const inferredCat = inferCategoryKey(stripBrandPrefix(item.name, item.brand));
+    const enFields = translateProductToEnglish(item, inferredCat);
+    return {
+      ...item,
+      ...enFields,
+      image_url: resolveProductImage(item, inferredCat),
+    };
+  });
   const usedBarcodes = new Set(products.map((p) => p.barcode));
   const usedNames = new Set(products.map((p) => p.name));
   const rng = createRng(20261224);
@@ -1587,9 +1597,20 @@ function getSeedProducts() {
       const description = cat.buildDesc(variant, origin, ingredients);
       const candidate = { name, brand: producer.brand, barcode, ingredients };
       const imageUrl = resolveProductImage(candidate, cat.key);
+      const enFields = buildGeneratedProductEnglish({
+        brand: producer.brand,
+        origin,
+        variant,
+        modifier,
+        weightGrams,
+        catKey: cat.key,
+        ingredients,
+        name,
+      });
 
       products.push({
         name,
+        ...enFields,
         brand: producer.brand,
         manufacturer: producer.manufacturer,
         origin,
@@ -1610,6 +1631,7 @@ function getSeedProducts() {
 
 module.exports = {
   CATEGORY_IMAGES,
+  inferCategoryKey,
   resolveProductImage,
   getSeedProducts,
 };

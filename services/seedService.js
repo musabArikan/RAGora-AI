@@ -69,21 +69,26 @@ async function insertSeedProducts({ logger = console } = {}) {
       const embeddingSql = vectors[i] ? toPgVector(vectors[i]) : null;
       const res = await client.query(
         `INSERT INTO products
-           (name, brand, manufacturer, origin, barcode, price, weight_grams, order_count, ingredients, description, image_url, created_at, embedding)
+           (name, name_en, category_en, brand, manufacturer, origin, origin_country_en, barcode, price, weight_grams, order_count, ingredients, ingredients_en, description, description_en, image_url, created_at, embedding)
          VALUES
-           ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11, $12::timestamp, $13::vector)
+           ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::text[], $13::text[], $14, $15, $16, $17::timestamp, $18::vector)
          ON CONFLICT (barcode) DO NOTHING`,
         [
           item.name,
+          item.name_en || null,
+          item.category_en || null,
           item.brand,
           item.manufacturer,
           item.origin,
+          item.origin_country_en || null,
           item.barcode,
           item.price,
           item.weight_grams,
           item.order_count,
           item.ingredients,
+          item.ingredients_en || [],
           item.description,
+          item.description_en || '',
           item.image_url || null,
           item.created_at,
           embeddingSql,
@@ -212,9 +217,91 @@ async function syncProductImages({ logger = console } = {}) {
   };
 }
 
+/**
+ * Mevcut satırları silmeden ve embedding sütununa HİÇ dokunmadan (sıfır AI API isteği),
+ * tüm ürünlerin İngilizce katalog sütunlarını barkod üzerinden idempotent olarak günceller.
+ */
+async function syncEnglishCatalog({ targetPool = pool, logger = console } = {}) {
+  const { inferCategoryKey } = require('../db/seedData');
+  const { translateProductToEnglish } = require('../db/englishCatalog');
+  const seedItems = getSeedProducts();
+  const byBarcode = new Map(seedItems.map((item) => [item.barcode, item]));
+
+  const existingRes = await targetPool.query(`
+    SELECT id, barcode, name, brand, origin, ingredients, description
+    FROM products
+    ORDER BY id ASC
+  `);
+  const rows = existingRes.rows;
+  let updatedFromSeed = 0;
+  let updatedViaFallback = 0;
+
+  logger.log(
+    `[English Sync] ${rows.length} ürünün İngilizce sütunları güncelleniyor (mevcut 768-D vektörler korunur, sıfır AI API isteği)...`
+  );
+
+  const client = await targetPool.connect();
+  try {
+    await client.query('BEGIN');
+    for (const row of rows) {
+      const seedMatch = byBarcode.get(row.barcode);
+      let en;
+      if (seedMatch) {
+        en = {
+          name_en: seedMatch.name_en,
+          category_en: seedMatch.category_en,
+          origin_country_en: seedMatch.origin_country_en,
+          ingredients_en: seedMatch.ingredients_en,
+          description_en: seedMatch.description_en,
+        };
+        updatedFromSeed += 1;
+      } else {
+        const inferredCat = inferCategoryKey(`${row.name || ''} ${row.description || ''}`);
+        en = translateProductToEnglish(row, inferredCat);
+        updatedViaFallback += 1;
+      }
+
+      await client.query(
+        `UPDATE products
+         SET name_en = $1,
+             category_en = $2,
+             origin_country_en = $3,
+             ingredients_en = $4::text[],
+             description_en = $5
+         WHERE id = $6`,
+        [
+          en.name_en,
+          en.category_en,
+          en.origin_country_en,
+          en.ingredients_en,
+          en.description_en,
+          row.id,
+        ]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  logger.log(
+    `[English Sync] Tamamlandı: ${updatedFromSeed + updatedViaFallback}/${rows.length} ürün güncellendi (katalog eşleşmesi: ${updatedFromSeed}, otomatik çeviri: ${updatedViaFallback}).`
+  );
+
+  return {
+    totalProcessed: rows.length,
+    updatedFromSeed,
+    updatedViaFallback,
+  };
+}
+
 module.exports = {
   seedIfEmpty,
   insertSeedProducts,
   reindexEmbeddings,
   syncProductImages,
+  syncEnglishCatalog,
 };

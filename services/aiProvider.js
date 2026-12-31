@@ -10,6 +10,118 @@
 
 const EXPECTED_EMBEDDING_DIM = 768;
 const VALID_PROVIDERS = new Set(['ollama', 'gemini', 'openai']);
+const IS_SERVERLESS = Boolean(process.env.VERCEL);
+const TRANSIENT_RETRY_DELAY_MS = 1200;
+
+/**
+ * Geçici yoğunluk / hız sınırı hatalarını tespit eder (429 / 503 / RESOURCE_EXHAUSTED / UNAVAILABLE).
+ */
+function isTransientAiError(err) {
+  if (!err) return false;
+  const status = Number(err.status || 0);
+  if (status === 429 || status === 503) return true;
+  const msg = `${err.apiStatus || ''} ${err.message || ''}`;
+  return /\b(429|503)\b|RESOURCE_EXHAUSTED|UNAVAILABLE|overloaded|high demand|rate limit|quota/i.test(msg);
+}
+
+/**
+ * Merkezi AI hata sınıflandırıcı:
+ * Teknik hata kodlarını standart bir koda ve aktif dile (EN/TR) uygun sakin,
+ * kullanıcı dostu bir mesaja dönüştürür.
+ */
+function classifyAiError(err, lang = 'en') {
+  const isTr = String(lang || '').toLowerCase() === 'tr';
+  const status = Number(err?.status || 0);
+  const rawMessage = String(err?.message || '');
+  const apiStatus = String(err?.apiStatus || '');
+  const combined = `${apiStatus} ${rawMessage}`;
+  const provider = runtimeConfig.provider;
+  const isGemini = provider === 'gemini' || /gemini/i.test(combined);
+  const serviceEn = isGemini ? 'Gemini AI' : provider === 'openai' ? 'OpenAI' : 'The local AI service';
+  const serviceTr = isGemini
+    ? 'Gemini yapay zeka servisi'
+    : provider === 'openai'
+      ? 'OpenAI servisi'
+      : 'Yerel yapay zeka servisi';
+
+  if (
+    status === 429 ||
+    err?.code === 'AI_RATE_LIMITED' ||
+    /\b429\b|RESOURCE_EXHAUSTED|rate limit|quota exceeded/i.test(combined)
+  ) {
+    return {
+      code: 'AI_RATE_LIMITED',
+      retryable: true,
+      httpStatus: 429,
+      userMessage: isTr
+        ? `${serviceTr} şu an yoğunluk yaşıyor. Bu durum RAGora'dan kaynaklı değildir; lütfen birkaç saniye bekleyip tekrar deneyin.`
+        : `${serviceEn} is currently experiencing high traffic. This isn't an issue with RAGora—please wait a few seconds and try again.`,
+      detail: rawMessage,
+    };
+  }
+
+  if (
+    status === 503 ||
+    status === 502 ||
+    err?.code === 'AI_OVERLOADED' ||
+    /\b(503|502)\b|UNAVAILABLE|overloaded|high traffic|high demand|service unavailable/i.test(combined)
+  ) {
+    return {
+      code: 'AI_OVERLOADED',
+      retryable: true,
+      httpStatus: 503,
+      userMessage: isTr
+        ? `${serviceTr} şu an yoğunluk nedeniyle geçici olarak meşgul. Bu durum RAGora'dan kaynaklı değildir; lütfen birkaç saniye bekleyip tekrar deneyin.`
+        : `${serviceEn} is currently experiencing high traffic. This isn't an issue with RAGora—please wait a few seconds and try again.`,
+      detail: rawMessage,
+    };
+  }
+
+  if (
+    err?.isTimeout ||
+    err?.code === 'AI_TIMEOUT' ||
+    err?.name === 'TimeoutError' ||
+    err?.name === 'AbortError' ||
+    /zaman aşım|timeout|timed out|ETIMEDOUT|ECONNRESET|ECONNREFUSED|fetch failed|bağlantı hatası/i.test(combined)
+  ) {
+    return {
+      code: 'AI_TIMEOUT',
+      retryable: true,
+      httpStatus: 504,
+      userMessage: isTr
+        ? `${serviceTr} geçici yoğunluk nedeniyle yanıt vermekte gecikti veya bağlantı kesildi. Lütfen birkaç saniye bekleyip tekrar deneyin.`
+        : `${serviceEn} took too long to respond due to temporary congestion. Please wait a few seconds and try again.`,
+      detail: rawMessage,
+    };
+  }
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    err?.code === 'AI_AUTH_ERROR' ||
+    /API anahtarı|API key|UNAUTHENTICATED|PERMISSION_DENIED|invalid.*key|unauthorized/i.test(combined)
+  ) {
+    return {
+      code: 'AI_AUTH_ERROR',
+      retryable: false,
+      httpStatus: 401,
+      userMessage: isTr
+        ? 'Yapay zeka servis anahtarı doğrulanamadı. Lütfen Model Ayarları bölümünden API anahtarınızı kontrol edin.'
+        : 'AI service credentials could not be verified. Please check your API key in Model Settings.',
+      detail: rawMessage,
+    };
+  }
+
+  return {
+    code: 'AI_GENERIC_ERROR',
+    retryable: true,
+    httpStatus: 502,
+    userMessage: isTr
+      ? `${serviceTr} şu an bu isteği tamamlayamadı. Lütfen kısa bir süre sonra tekrar deneyin.`
+      : `${serviceEn} could not complete this request right now. Please try again in a moment.`,
+    detail: rawMessage,
+  };
+}
 
 function trimSlash(url) {
   return String(url || '').trim().replace(/\/+$/, '');
@@ -192,10 +304,16 @@ async function fetchJson(url, options, timeoutMs, contextLabel) {
     });
   } catch (err) {
     if (err.name === 'TimeoutError' || err.name === 'AbortError') {
-      throw new Error(`${contextLabel} zaman aşımına uğradı (${Math.round(timeoutMs / 1000)} sn).`);
+      const timeoutErr = new Error(`${contextLabel} zaman aşımına uğradı (${Math.round(timeoutMs / 1000)} sn).`);
+      timeoutErr.isTimeout = true;
+      timeoutErr.code = 'AI_TIMEOUT';
+      throw timeoutErr;
     }
     const causeMsg = err.cause?.code || err.message;
-    throw new Error(`${contextLabel} bağlantı hatası (${url}): ${causeMsg}`);
+    const connErr = new Error(`${contextLabel} bağlantı hatası (${url}): ${causeMsg}`);
+    connErr.isTimeout = true;
+    connErr.code = 'AI_TIMEOUT';
+    throw connErr;
   }
 
   const rawText = await response.text();
@@ -215,6 +333,7 @@ async function fetchJson(url, options, timeoutMs, contextLabel) {
       `HTTP ${response.status}`;
     const err = new Error(`${contextLabel} API Hatası (${response.status}): ${apiMessage}`);
     err.status = response.status;
+    err.apiStatus = data?.error?.status || null;
     throw err;
   }
 
@@ -316,19 +435,32 @@ async function embedWithGemini(text, { taskType } = {}) {
     body.taskType = taskType;
   }
 
-  const data = await fetchJson(
-    url,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify(body),
-    },
-    30000,
-    'Gemini Embedding'
-  );
+  const timeoutMs = IS_SERVERLESS ? 12000 : 30000;
+  let data;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      data = await fetchJson(
+        url,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify(body),
+        },
+        timeoutMs,
+        'Gemini Embedding'
+      );
+      break;
+    } catch (err) {
+      if (attempt < 2 && isTransientAiError(err)) {
+        await sleep(TRANSIENT_RETRY_DELAY_MS);
+        continue;
+      }
+      throw err;
+    }
+  }
 
   const vector = validateEmbedding(data?.embedding?.values, 'Gemini', cleanModel);
   return l2Normalize(vector);
@@ -692,19 +824,32 @@ async function chatWithGemini({ systemPrompt, userPrompt, history = [], jsonMode
     };
   }
 
-  const data = await fetchJson(
-    'https://generativelanguage.googleapis.com/v1/interactions',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify(body),
-    },
-    60000,
-    'Gemini Interactions LLM'
-  );
+  const timeoutMs = IS_SERVERLESS ? 14000 : 60000;
+  let data;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      data = await fetchJson(
+        'https://generativelanguage.googleapis.com/v1/interactions',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify(body),
+        },
+        timeoutMs,
+        'Gemini Interactions LLM'
+      );
+      break;
+    } catch (err) {
+      if (attempt < 2 && isTransientAiError(err)) {
+        await sleep(TRANSIENT_RETRY_DELAY_MS);
+        continue;
+      }
+      throw err;
+    }
+  }
 
   const text = extractGeminiInteractionText(data);
   if (!text) {
@@ -799,6 +944,8 @@ async function testConnection() {
 
 module.exports = {
   EXPECTED_EMBEDDING_DIM,
+  isTransientAiError,
+  classifyAiError,
   getConfig,
   getPublicConfig,
   getActiveModels,

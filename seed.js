@@ -9,11 +9,13 @@ const {
   insertSeedProducts,
   reindexEmbeddings,
   syncProductImages,
+  syncEnglishCatalog,
 } = require('./services/seedService');
 
 async function main() {
   const args = new Set(process.argv.slice(2));
   const shouldSyncImages = args.has('--sync-images');
+  const shouldSyncEn = args.has('--sync-en');
   const shouldReset = args.has('--reset');
   const shouldReindex = args.has('--reindex');
   const missingOnly = args.has('--missing-only');
@@ -24,6 +26,8 @@ async function main() {
 
     if (shouldSyncImages) {
       await syncProductImages();
+    } else if (shouldSyncEn) {
+      await syncEnglishCatalog();
     } else if (shouldReset) {
       console.log('[Seed CLI] Mevcut ürünler temizleniyor (--reset)...');
       await pool.query('TRUNCATE TABLE products RESTART IDENTITY');

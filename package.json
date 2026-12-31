@@ -9,7 +9,9 @@
     "seed:reindex": "node seed.js --reindex",
     "seed:reset": "node seed.js --reset",
     "seed:sync-images": "node seed.js --sync-images",
-    "db:push-cloud": "node scripts/pushToCloudDb.js"
+    "seed:sync-en": "node seed.js --sync-en",
+    "db:push-cloud": "node scripts/pushToCloudDb.js",
+    "db:populate-en": "node scripts/populateEnglishCatalog.js"
   },
   "engines": {
     "node": ">=18.0.0"

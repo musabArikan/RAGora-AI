@@ -80,15 +80,20 @@ async function main() {
     const sourceRes = await sourcePool.query(`
       SELECT
         name,
+        name_en,
+        category_en,
         brand,
         manufacturer,
         origin,
+        origin_country_en,
         barcode,
         price,
         weight_grams,
         order_count,
         ingredients,
+        ingredients_en,
         description,
+        description_en,
         image_url,
         created_at,
         embedding::text AS embedding_text
@@ -108,33 +113,43 @@ async function main() {
       for (const row of rows) {
         await targetClient.query(
           `INSERT INTO products
-             (name, brand, manufacturer, origin, barcode, price, weight_grams, order_count, ingredients, description, image_url, created_at, embedding)
+             (name, name_en, category_en, brand, manufacturer, origin, origin_country_en, barcode, price, weight_grams, order_count, ingredients, ingredients_en, description, description_en, image_url, created_at, embedding)
            VALUES
-             ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11, $12::timestamp, $13::vector)
+             ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::text[], $13::text[], $14, $15, $16, $17::timestamp, $18::vector)
            ON CONFLICT (barcode) DO UPDATE SET
              name = EXCLUDED.name,
+             name_en = COALESCE(EXCLUDED.name_en, products.name_en),
+             category_en = COALESCE(EXCLUDED.category_en, products.category_en),
              brand = EXCLUDED.brand,
              manufacturer = EXCLUDED.manufacturer,
              origin = EXCLUDED.origin,
+             origin_country_en = COALESCE(EXCLUDED.origin_country_en, products.origin_country_en),
              price = EXCLUDED.price,
              weight_grams = EXCLUDED.weight_grams,
              order_count = EXCLUDED.order_count,
              ingredients = EXCLUDED.ingredients,
+             ingredients_en = CASE WHEN cardinality(EXCLUDED.ingredients_en) > 0 THEN EXCLUDED.ingredients_en ELSE products.ingredients_en END,
              description = EXCLUDED.description,
+             description_en = CASE WHEN EXCLUDED.description_en <> '' THEN EXCLUDED.description_en ELSE products.description_en END,
              image_url = EXCLUDED.image_url,
              created_at = EXCLUDED.created_at,
              embedding = COALESCE(EXCLUDED.embedding, products.embedding)`,
           [
             row.name,
+            row.name_en || null,
+            row.category_en || null,
             row.brand,
             row.manufacturer,
             row.origin,
+            row.origin_country_en || null,
             row.barcode,
             row.price,
             row.weight_grams,
             row.order_count,
             row.ingredients,
+            row.ingredients_en || [],
             row.description,
+            row.description_en || '',
             row.image_url || null,
             row.created_at,
             row.embedding_text || null,

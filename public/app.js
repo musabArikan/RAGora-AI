@@ -1,13 +1,565 @@
 'use strict';
 
 /**
- * RAGora — Hibrit Arama & RAG Katalog
- * İstemci Uygulaması (Saf Modern JS, Sıfır Framework)
+ * RAGora — Bilingual (EN/TR) Hybrid Search & RAG Catalog
+ * Client Application (Vanilla Modern JS, Zero Frameworks)
  */
 
 const ORIGIN_PREVIEW_LIMIT = 6;
+const LANG_STORAGE_KEY = 'ragora-lang';
+
+const I18N = {
+  en: {
+    pageTitle: 'RAGora — Hybrid Search & RAG Catalog',
+    toggleFilters: 'Toggle Filters',
+    brandHome: 'RAGora Home',
+    brandSubtitle: 'Hybrid Search & RAG Catalog',
+    searchPlaceholder: 'Search products, brands, ingredients, or barcodes...',
+    searchAria: 'Search catalog',
+    clearSearch: 'Clear search',
+    searchBtn: 'Search',
+    languageSwitcher: 'Language',
+    modelSettingsTitle: 'Model & Connection Settings',
+    modelSettingsBtn: 'Model Settings',
+    addProductBtn: 'Add Product',
+    switchTheme: 'Switch Theme',
+    switchToDark: 'Switch to dark theme',
+    switchToLight: 'Switch to light theme',
+    dismiss: 'Dismiss',
+    dismissHeroAria: 'Dismiss showcase banner',
+    heroEyebrow: 'HYBRID SEARCH & RAG CATALOG',
+    heroTitle: 'Search Intelligently by Ingredients or Ask the AI Assistant',
+    heroDesc:
+      'Explore 500 gourmet food products with natural-language hybrid search, instant palm oil checks, and allergen filtering.',
+    heroTryLabel: 'Try quickly:',
+    heroChip0: 'Natural honey & bee products',
+    heroChip0Query: 'Natural honey & bee products',
+    heroChip1: 'Palm oil free breakfast under 200 TL',
+    heroChip1Query: 'Palm oil free breakfast spreads under 200 TL',
+    heroChip2: 'Celiac-friendly gluten-free snacks',
+    heroChip2Query: 'Gluten-free snacks under 150 TL for celiac diets',
+    heroProductsCount: (n) => `${n} Products`,
+    heroStat1Sub: '16 categories · 10 countries',
+    heroStat2Sub: '768-D semantic search',
+    heroStat3Sub: 'Grounded answers',
+    heroOpenAssistant: 'Open AI Assistant',
+    filtersAria: 'Product Filters',
+    filtersTitle: 'Filters',
+    resetBtn: 'Reset',
+    quickIngredientsTitle: 'Quick Ingredient Filters',
+    presetPalmFree: 'Palm Oil Free',
+    presetSugarFree: 'Sugar Free',
+    presetGlutenFree: 'Gluten Free',
+    originTitle: 'Origin / Country',
+    loading: 'Loading...',
+    searching: 'Searching...',
+    showAll: 'Show all',
+    showAllPlus: (n) => `Show all (+${n})`,
+    showLess: 'Show less',
+    noOrigins: 'No country data yet.',
+    facetsLoadError: 'Could not load filters.',
+    priceRangeTitle: 'Price Range (TL)',
+    minPlaceholder: 'Min',
+    maxPlaceholder: 'Max',
+    minPriceAria: 'Minimum price',
+    maxPriceAria: 'Maximum price',
+    under150: 'Under 150 TL',
+    under200: 'Under 200 TL',
+    over200: '200 TL+',
+    minOrdersTitle: 'Minimum Orders',
+    minOrdersPlaceholder: 'e.g. 20',
+    minOrdersAria: 'Minimum order count',
+    orders20Plus: '20+ orders',
+    customIngredientsTitle: 'Include / Exclude Ingredients',
+    excludeLabel: 'Exclude (Negative)',
+    excludePlaceholder: 'e.g. soy, glucose...',
+    includeLabel: 'Include (Positive)',
+    includePlaceholder: 'e.g. hazelnut, olive oil...',
+    addBtn: 'Add',
+    weightTitle: 'Weight (Grams)',
+    minWeightPlaceholder: 'Min g',
+    maxWeightPlaceholder: 'Max g',
+    minWeightAria: 'Minimum weight',
+    maxWeightAria: 'Maximum weight',
+    dateAddedTitle: 'Date Added',
+    dateAfterAria: 'Added after date',
+    last7Days: 'Last 7 Days',
+    last30Days: 'Last 30 Days',
+    last90Days: 'Last 3 Months',
+    brandBarcodeTitle: 'Brand, Manufacturer & Barcode',
+    brandPlaceholder: 'Brand (e.g. HellenicGrove)',
+    brandAria: 'Brand',
+    manufacturerPlaceholder: 'Manufacturer',
+    manufacturerAria: 'Manufacturer',
+    barcodePlaceholder: 'Barcode (e.g. 869...)',
+    barcodeAria: 'Barcode',
+    catalogHeading: 'Product Catalog',
+    searchResultsHeading: (q) => `Search Results for "${q}"`,
+    showingRange: (total, start, end) => `Showing ${start}–${end} of ${total} products`,
+    listingCount: (total) => `${total} ${total === 1 ? 'product' : 'products'}`,
+    hybridBadge: 'Hybrid: pgvector + SQL',
+    lexicalBadge: 'Keyword / SQL Mode',
+    sortBy: 'Sort by',
+    sortRelevance: 'Recommended / Hybrid Score',
+    sortPopular: 'Most Ordered',
+    sortPriceAsc: 'Lowest Price',
+    sortPriceDesc: 'Highest Price',
+    sortNewest: 'Newest Added',
+    sortWeightDesc: 'Weight (High to Low)',
+    paginationAria: 'Pagination',
+    prevPage: 'Previous',
+    nextPage: 'Next',
+    emptyTitle: 'No products match your criteria',
+    emptyDesc: 'Try relaxing your filters or ask the AI Assistant in natural language from the bottom-right button.',
+    clearAllFilters: 'Clear All Filters',
+    clearAllShort: 'Clear all',
+    ordersCount: (n) => `${n} orders`,
+    matchPct: (pct) => `${pct}% match`,
+    matchTooltip: (kw, vec) => `Keyword: ${kw}% · Semantic: ${vec}%`,
+    palmFree: 'Palm Oil Free',
+    palmHas: 'Contains Palm Oil',
+    palmFreeShort: 'Palm oil free',
+    palmHasShort: 'Contains palm oil',
+    viewDetails: 'View Details',
+    askAssistant: 'Ask Assistant',
+    askAboutProductPrompt: (barcode) =>
+      `What are the manufacturer, ingredients, and details for product barcode ${barcode}?`,
+    askSimilarProductPrompt: (barcode, name) =>
+      `Give me full details about "${name}" (barcode ${barcode}) and suggest similar alternatives if available.`,
+    productDetailTitle: 'Product Details',
+    originBadge: (o) => `Origin: ${o}`,
+    gs1BarcodeLabel: '13-Digit GS1 Barcode',
+    noDescription: 'No description available.',
+    fullIngredients: 'Full Ingredients',
+    statManufacturer: 'Manufacturer',
+    statBrand: 'Brand',
+    statOrigin: 'Origin / Country',
+    statWeight: 'Weight',
+    statWeightVal: (g) => `${g} g`,
+    statOrders: 'Total Orders',
+    statOrdersVal: (n) => `${n} orders`,
+    statDateAdded: 'Date Added',
+    closeBtn: 'Close',
+    askAssistantAboutThis: 'Ask Assistant About This Product',
+    chipSearch: (q) => `Search: "${q}"`,
+    chipOrigin: (o) => `Origin: ${o}`,
+    chipExclude: (i) => `Without: ${i}`,
+    chipInclude: (i) => `Contains: ${i}`,
+    chipPrice: (min, max) => `Price: ${min || '0'} – ${max || '∞'} TL`,
+    chipOrders: (n) => `Orders ≥ ${n}`,
+    chipWeight: (min, max) => `Weight: ${min || '0'} – ${max || '∞'} g`,
+    chipDate: (d) => `Added ≥ ${d}`,
+    chipBrand: (b) => `Brand: ${b}`,
+    chipManufacturer: (m) => `Manufacturer: ${m}`,
+    chipBarcode: (b) => `Barcode: ${b}`,
+    removeChipAria: (label) => `Remove ${label}`,
+    assistantTitle: 'AI Assistant',
+    clearChatTitle: 'Clear chat',
+    closeAssistantTitle: 'Close AI Assistant',
+    openAssistantAria: 'Open AI Assistant',
+    calloutLabel: 'AI Assistant · Ask Now',
+    chatWelcome:
+      'Hi! Ask me anything in natural language—I match your criteria against 500 verified products, ingredients, and prices in real time.',
+    chatInputAria: 'Ask the AI Assistant',
+    chatPlaceholder: 'e.g. Palm oil free breakfast under 200 TL or raw honey...',
+    composerHint: 'Enter to send · Shift+Enter for new line',
+    sendBtn: 'Send',
+    quickPrompts: [
+      {
+        kicker: 'Breakfast · Palm Oil Free',
+        text: 'Palm oil free breakfast spreads under 200 TL',
+        prompt: 'Palm oil free breakfast spreads under 200 TL',
+      },
+      {
+        kicker: 'Dietary · Gluten Free',
+        text: 'Gluten-free snacks under 150 TL for celiac diets',
+        prompt: 'Gluten-free snacks under 150 TL for celiac diets',
+      },
+      {
+        kicker: 'Natural · Honey & Bee',
+        text: 'Natural honey & bee products in the catalog',
+        prompt: 'Natural honey and bee products',
+      },
+      {
+        kicker: 'Barcode Verification',
+        text: 'Verify manufacturer & ingredients for barcode 8690123456002',
+        prompt: 'Verify manufacturer and ingredients for barcode 8690123456002',
+      },
+    ],
+    ragLoadingTitle: 'AI Assistant is searching the catalog',
+    ragSteps: [
+      'Analyzing query & filter intent...',
+      'Running PostgreSQL + pgvector hybrid search...',
+      'Verifying catalog records & writing answer...',
+    ],
+    secondsUnit: (s) => `${s}s`,
+    matchesLabel: (n) => `${n} ${n === 1 ? 'match' : 'matches'}`,
+    readAiAnalysis: 'Read AI Analysis',
+    applyFiltersBtn: 'Apply Filters to Catalog',
+    queryAnalysisTitle: 'Query Analysis (SQL + pgvector)',
+    tryAgainBtn: 'Try Again',
+    errorOccurred: 'Error occurred',
+    fetchProductsError: (m) => `Could not load products: ${m}`,
+    dbConnectError: (m) => `Could not connect to server/database: ${m}`,
+    missingVectorsNotice: (total, embedded) =>
+      `${embedded} of ${total} products have ready vectors. Complete missing vectors for full semantic search.`,
+    completeVectorsBtn: 'Complete Vectors',
+    embeddingNotice: (m) => `Semantic search notice (showing keyword + SQL results): ${m}`,
+    aiSettingsTitle: 'Model & Connection Settings',
+    aiSettingsSub: 'Switch the search and AI Assistant engine at runtime without restarting the server.',
+    closeDialog: 'Close dialog',
+    openaiCompatible: 'OpenAI Compatible',
+    ollamaLegend: 'Ollama (Local Server)',
+    openaiLegend: 'OpenAI Compatible REST API',
+    llmModelLabel: 'Language Model',
+    geminiLlmLabel: 'Language Model (Interactions API)',
+    embedModelLabel: 'Embedding Model (768-D)',
+    apiKeyPlaceholder: 'Enter new API key (leave blank to keep existing)',
+    openaiKeyPlaceholder: 'sk-... (leave blank to keep existing)',
+    keySaved: (masked) => `(Saved: ${masked})`,
+    keyNotSet: '(Not set)',
+    geminiNote:
+      'Note: gemini-embedding-001 outputs 768-D vectors with RETRIEVAL_DOCUMENT / RETRIEVAL_QUERY task types.',
+    appearanceTheme: 'Appearance Theme',
+    themeSystem: 'System',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    testConnectionBtn: 'Test Connection',
+    reindexBtn: 'Rebuild Vectors',
+    cancelBtn: 'Cancel',
+    saveSettingsBtn: 'Save Settings',
+    settingsLoadError: (m) => `Could not load model settings: ${m}`,
+    settingsSaved: (prov) =>
+      `Engine updated to "${prov}". If you switched embedding providers, click "Rebuild Vectors" to align existing embeddings.`,
+    testingConnection: 'Testing embedding and language model connection...',
+    testSuccess: (r) =>
+      `Connection verified! Provider: ${r.provider.toUpperCase()} | LLM: ${r.llmModel} | Embed: ${r.embedModel} (${r.embeddingDimension}-D) · ${r.latencyMs} ms`,
+    testFailed: (m) => `Connection test failed: ${m}`,
+    reindexingMsg: 'Rebuilding product vectors with the active provider, please wait...',
+    reindexingBanner: 'Building product vectors...',
+    reindexDone: (res) =>
+      `Updated 768-D vectors for ${res.updated}/${res.totalProcessed} products (${res.provider.toUpperCase()} / ${res.embedModel}).`,
+    reindexFailed: (m) => `Vector rebuild failed: ${m}`,
+    addProductTitle: 'Add New Product',
+    addProductSub: 'Saved to PostgreSQL with an automatic 768-D semantic search vector.',
+    fieldName: 'Product Name *',
+    fieldNamePh: 'e.g. Organic Roasted Almond Butter',
+    fieldBrand: 'Brand *',
+    fieldBrandPh: 'e.g. EgeDoğa',
+    fieldManufacturer: 'Manufacturer *',
+    fieldManufacturerPh: 'e.g. Aegean Organic Foods Co.',
+    fieldOrigin: 'Origin / Country *',
+    fieldOriginPh: 'Turkey',
+    fieldBarcode: 'Barcode (13 Digits) *',
+    generateBtn: 'Generate',
+    generateBarcodeTitle: 'Generate random 13-digit barcode',
+    fieldPrice: 'Price (TL) *',
+    fieldWeight: 'Weight (Grams) *',
+    fieldOrders: 'Initial Order Count',
+    fieldImageUrl: 'Image URL (Optional)',
+    fieldIngredients: 'Ingredients (Comma-separated) *',
+    fieldIngredientsPh: 'roasted almonds, sunflower oil, sea salt',
+    fieldDesc: 'Product Description *',
+    fieldDescPh: 'Describe taste, serving ideas, and highlights...',
+    saveProductBtn: 'Save & Vectorize Product',
+    productAddedSuccess: (name) => `"${name}" was added and its 768-D search vector was saved.`,
+    originDatalist: [
+      'Turkey',
+      'Greece',
+      'Italy',
+      'Germany',
+      'Spain',
+      'Belgium',
+      'France',
+      'Japan',
+      'Netherlands',
+      'United Kingdom',
+    ],
+    defaultNetworkError:
+      'The AI service is temporarily unreachable or experiencing high traffic. Please wait a few seconds and try again.',
+  },
+
+  tr: {
+    pageTitle: 'RAGora — Hibrit Arama & RAG Katalog',
+    toggleFilters: 'Filtreleri Aç/Kapat',
+    brandHome: 'RAGora Ana Sayfa',
+    brandSubtitle: 'Hibrit Arama & RAG Katalog',
+    searchPlaceholder: 'Aradığınız ürün, marka, içindekiler veya barkodu yazınız...',
+    searchAria: 'Katalogda ara',
+    clearSearch: 'Aramayı temizle',
+    searchBtn: 'Ara',
+    languageSwitcher: 'Dil Seçimi',
+    modelSettingsTitle: 'Model ve Bağlantı Ayarları',
+    modelSettingsBtn: 'Model Ayarları',
+    addProductBtn: 'Ürün Ekle',
+    switchTheme: 'Temayı Değiştir',
+    switchToDark: 'Koyu temaya geç',
+    switchToLight: 'Açık temaya geç',
+    dismiss: 'Gizle',
+    dismissHeroAria: 'Tanıtım şeridini gizle',
+    heroEyebrow: 'HİBRİT ARAMA & RAG KATALOĞU',
+    heroTitle: "İçeriğe Göre Akıllı Arama Yapın veya AI Asistan'a Sorun",
+    heroDesc:
+      '500 ürünlük gıda kataloğunda doğal dille arama yapın, palm yağı ve alerjenleri anında eleyin.',
+    heroTryLabel: 'Hızlı dene:',
+    heroChip0: 'Doğal arı ürünleri',
+    heroChip0Query: 'Doğal arı ürünleri',
+    heroChip1: 'Palm yağsız 200 TL altı kahvaltılık',
+    heroChip1Query: 'İçinde palm yağı olmayan 200 TL altı ekmeğe sürmelik kahvaltılıklar',
+    heroChip2: 'Çölyak dostu atıştırmalık',
+    heroChip2Query: 'Çölyak hastaları için 150 TL altı glutensiz atıştırmalıklar',
+    heroProductsCount: (n) => `${n} Ürün`,
+    heroStat1Sub: '16 kategori · 10 ülke',
+    heroStat2Sub: '768-D anlamsal arama',
+    heroStat3Sub: 'Doğrulanmış yanıtlar',
+    heroOpenAssistant: 'AI Asistanı Aç',
+    filtersAria: 'Ürün Filtreleri',
+    filtersTitle: 'Filtreler',
+    resetBtn: 'Temizle',
+    quickIngredientsTitle: 'Hızlı İçerik Filtreleri',
+    presetPalmFree: 'Palm Yağı İçermesin',
+    presetSugarFree: 'Şeker İçermesin',
+    presetGlutenFree: 'Gluten İçermesin',
+    originTitle: 'Menşei / Üretim Yeri',
+    loading: 'Yükleniyor...',
+    searching: 'Aranıyor...',
+    showAll: 'Tümünü göster',
+    showAllPlus: (n) => `Tümünü göster (+${n})`,
+    showLess: 'Daha az göster',
+    noOrigins: 'Henüz ülke verisi yok.',
+    facetsLoadError: 'Filtreler yüklenemedi.',
+    priceRangeTitle: 'Fiyat Aralığı (TL)',
+    minPlaceholder: 'En Az',
+    maxPlaceholder: 'En Çok',
+    minPriceAria: 'Minimum fiyat',
+    maxPriceAria: 'Maksimum fiyat',
+    under150: '150 TL altı',
+    under200: '200 TL altı',
+    over200: '200 TL+',
+    minOrdersTitle: 'Minimum Sipariş',
+    minOrdersPlaceholder: 'Örn: 20',
+    minOrdersAria: 'Minimum sipariş adedi',
+    orders20Plus: '20+ sipariş',
+    customIngredientsTitle: 'İçerik Ekle / Hariç Tut',
+    excludeLabel: 'İçermesin (Negatif)',
+    excludePlaceholder: 'Örn: soya, glikoz...',
+    includeLabel: 'İçersin (Pozitif)',
+    includePlaceholder: 'Örn: fındık, zeytinyağı...',
+    addBtn: 'Ekle',
+    weightTitle: 'Ağırlık (Gram)',
+    minWeightPlaceholder: 'Min g',
+    maxWeightPlaceholder: 'Max g',
+    minWeightAria: 'Minimum ağırlık',
+    maxWeightAria: 'Maksimum ağırlık',
+    dateAddedTitle: 'Eklenme Tarihi',
+    dateAfterAria: 'Başlangıç eklenme tarihi',
+    last7Days: 'Son 7 Gün',
+    last30Days: 'Son 1 Ay',
+    last90Days: 'Son 3 Ay',
+    brandBarcodeTitle: 'Marka, Üretici & Barkod',
+    brandPlaceholder: 'Marka (örn: HellenicGrove)',
+    brandAria: 'Marka',
+    manufacturerPlaceholder: 'Üretici firma',
+    manufacturerAria: 'Üretici firma',
+    barcodePlaceholder: 'Barkod (örn: 869...)',
+    barcodeAria: 'Barkod',
+    catalogHeading: 'Ürün Kataloğu',
+    searchResultsHeading: (q) => `"${q}" Arama Sonuçları`,
+    showingRange: (total, start, end) => `${total} üründen ${start}–${end} arası gösteriliyor`,
+    listingCount: (total) => `${total} ürün listeleniyor`,
+    hybridBadge: 'Hibrit: pgvector + SQL',
+    lexicalBadge: 'Kelime / SQL Modu',
+    sortBy: 'Sırala',
+    sortRelevance: 'Önerilen / Hibrit Skor',
+    sortPopular: 'En Çok Sipariş Edilen',
+    sortPriceAsc: 'En Düşük Fiyat',
+    sortPriceDesc: 'En Yüksek Fiyat',
+    sortNewest: 'En Yeni Eklenen',
+    sortWeightDesc: 'Ağırlık (Yüksekten Düşüğe)',
+    paginationAria: 'Sayfalama',
+    prevPage: 'Önceki',
+    nextPage: 'Sonraki',
+    emptyTitle: 'Kriterlerinize uygun ürün bulunamadı',
+    emptyDesc: 'Filtreleri esnetmeyi deneyebilir veya sağ alttaki AI Asistan üzerinden doğal dilde sorabilirsiniz.',
+    clearAllFilters: 'Tüm Filtreleri Temizle',
+    clearAllShort: 'Tümünü temizle',
+    ordersCount: (n) => `${n} sipariş`,
+    matchPct: (pct) => `%${pct} eşleşme`,
+    matchTooltip: (kw, vec) => `Kelime: %${kw} · Anlamsal: %${vec}`,
+    palmFree: 'Palm Yağı İçermez',
+    palmHas: 'Palm Yağı İçerir',
+    palmFreeShort: 'Palm yağsız',
+    palmHasShort: 'Palm yağlı',
+    viewDetails: 'İncele',
+    askAssistant: 'Asistana Sor',
+    askAboutProductPrompt: (barcode) =>
+      `Barkodu ${barcode} olan ürünün üreticisi, içindekileri ve detayları nedir?`,
+    askSimilarProductPrompt: (barcode, name) =>
+      `Barkodu ${barcode} olan "${name}" ürünü hakkında bilgi ver ve benzer alternatifler varsa öner.`,
+    productDetailTitle: 'Ürün Detayı',
+    originBadge: (o) => `Menşei: ${o}`,
+    gs1BarcodeLabel: '13 Haneli GS1 Barkod',
+    noDescription: 'Açıklama bulunmuyor.',
+    fullIngredients: 'Tüm İçindekiler',
+    statManufacturer: 'Üretici Firma',
+    statBrand: 'Marka',
+    statOrigin: 'Menşei / Ülke',
+    statWeight: 'Ağırlık',
+    statWeightVal: (g) => `${g} gram`,
+    statOrders: 'Toplam Sipariş',
+    statOrdersVal: (n) => `${n} adet`,
+    statDateAdded: 'Eklenme Tarihi',
+    closeBtn: 'Kapat',
+    askAssistantAboutThis: 'Bu Ürün Hakkında Asistana Sor',
+    chipSearch: (q) => `Arama: "${q}"`,
+    chipOrigin: (o) => `Menşei: ${o}`,
+    chipExclude: (i) => `İçermeyen: ${i}`,
+    chipInclude: (i) => `İçeren: ${i}`,
+    chipPrice: (min, max) => `Fiyat: ${min || '0'} – ${max || '∞'} TL`,
+    chipOrders: (n) => `Sipariş ≥ ${n}`,
+    chipWeight: (min, max) => `Ağırlık: ${min || '0'} – ${max || '∞'} g`,
+    chipDate: (d) => `Tarih ≥ ${d}`,
+    chipBrand: (b) => `Marka: ${b}`,
+    chipManufacturer: (m) => `Üretici: ${m}`,
+    chipBarcode: (b) => `Barkod: ${b}`,
+    removeChipAria: (label) => `${label} kaldır`,
+    assistantTitle: 'AI Asistan',
+    clearChatTitle: 'Sohbeti Temizle',
+    closeAssistantTitle: 'AI Asistanı Kapat',
+    openAssistantAria: 'AI Asistanı Aç',
+    calloutLabel: 'AI Asistan · Soru Sor',
+    chatWelcome:
+      'Merhaba! Doğal dilde sorduğunuz soruları katalogdaki 500 gerçek ürün, içerik ve fiyat verisiyle anında eşleştiriyorum.',
+    chatInputAria: 'AI Asistana soru sor',
+    chatPlaceholder: 'Örn: Palm yağsız 200 TL altı kahvaltılık veya doğal bal öner...',
+    composerHint: 'Enter ile gönder · Shift+Enter yeni satır',
+    sendBtn: 'Gönder',
+    quickPrompts: [
+      {
+        kicker: 'Kahvaltılık · Palm Yağsız',
+        text: '200 TL altı ekmeğe sürmelik palm yağsız ürünler',
+        prompt: 'İçinde palm yağı olmayan 200 TL altı ekmeğe sürmelik kahvaltılıklar',
+      },
+      {
+        kicker: 'Özel Beslenme · Glutensiz',
+        text: 'Çölyak dostu 150 TL altı glutensiz atıştırmalıklar',
+        prompt: 'Çölyak hastaları için 150 TL altı glutensiz atıştırmalıklar',
+      },
+      {
+        kicker: 'Menşei & Popülerlik',
+        text: "20'den fazla sipariş edilmiş Yunan malı ürünler",
+        prompt: "20'den fazla sipariş edilmiş Yunan malı ürünler",
+      },
+      {
+        kicker: 'Barkod Doğrulama',
+        text: '8690123456002 barkodlu ürünün üreticisi ve içeriği',
+        prompt: 'Barkodu 8690123456002 olan ürünün üreticisi ve içeriği nedir?',
+      },
+    ],
+    ragLoadingTitle: 'AI Asistan katalogda arıyor',
+    ragSteps: [
+      'Sorgu ve filtre niyeti çözümleniyor...',
+      'PostgreSQL ve pgvector hibrit araması çalışıyor...',
+      'Katalog kayıtları doğrulanıp yanıt hazırlanıyor...',
+    ],
+    secondsUnit: (s) => `${s} sn`,
+    matchesLabel: (n) => `${n} eşleşme`,
+    readAiAnalysis: 'AI Detaylı Metin Yanıtını Oku',
+    applyFiltersBtn: 'Bu Filtreleri Kataloğa Uygula',
+    queryAnalysisTitle: 'Sorgu Analizi (SQL + pgvector)',
+    tryAgainBtn: 'Tekrar Dene',
+    errorOccurred: 'Hata oluştu',
+    fetchProductsError: (m) => `Ürünler alınamadı: ${m}`,
+    dbConnectError: (m) => `Sunucu/Veritabanı bağlantısı kurulamadı: ${m}`,
+    missingVectorsNotice: (total, embedded) =>
+      `${total} üründen ${embedded} tanesinin vektörü hazır. Anlamsal arama için eksik vektörleri tamamlayabilirsiniz.`,
+    completeVectorsBtn: 'Vektörleri Tamamla',
+    embeddingNotice: (m) => `Anlamsal arama uyarısı (kelime + SQL sonuçları gösteriliyor): ${m}`,
+    aiSettingsTitle: 'Model & Bağlantı Ayarları',
+    aiSettingsSub: 'Arama ve AI Asistan motorunu sunucuyu yeniden başlatmadan değiştirebilirsiniz.',
+    closeDialog: 'Pencereyi Kapat',
+    openaiCompatible: 'OpenAI Uyumlu',
+    ollamaLegend: 'Ollama (Yerel Sunucu)',
+    openaiLegend: 'OpenAI Uyumlu REST API',
+    llmModelLabel: 'Dil Modeli',
+    geminiLlmLabel: 'Dil Modeli (Interactions API)',
+    embedModelLabel: 'Embedding Modeli (768 boyut)',
+    apiKeyPlaceholder: 'Yeni API anahtarı girin (boş bırakılırsa mevcut korunur)',
+    openaiKeyPlaceholder: 'sk-... (boş bırakılırsa mevcut korunur)',
+    keySaved: (masked) => `(Kayıtlı: ${masked})`,
+    keyNotSet: '(Tanımlı değil)',
+    geminiNote:
+      'Bilgi: 768 boyutlu çıktı veren güncel gemini-embedding-001 modeli RETRIEVAL_DOCUMENT / RETRIEVAL_QUERY görev türleriyle kullanılır.',
+    appearanceTheme: 'Görünüm Teması',
+    themeSystem: 'Sistem',
+    themeLight: 'Açık',
+    themeDark: 'Koyu',
+    testConnectionBtn: 'Bağlantıyı Test Et',
+    reindexBtn: 'Vektörleri Yeniden Oluştur',
+    cancelBtn: 'Vazgeç',
+    saveSettingsBtn: 'Ayarları Kaydet',
+    settingsLoadError: (m) => `Model ayarları alınamadı: ${m}`,
+    settingsSaved: (prov) =>
+      `Motor "${prov}" olarak güncellendi. Farklı bir embedding sağlayıcısına geçtiyseniz "Vektörleri Yeniden Oluştur" butonuna basmanız önerilir.`,
+    testingConnection: 'Embedding ve dil modeli bağlantısı test ediliyor...',
+    testSuccess: (r) =>
+      `Bağlantı başarılı! Sağlayıcı: ${r.provider.toUpperCase()} | Model: ${r.llmModel} | Embedding: ${r.embedModel} (${r.embeddingDimension} boyut) · ${r.latencyMs} ms`,
+    testFailed: (m) => `Bağlantı testi başarısız: ${m}`,
+    reindexingMsg: 'Ürün vektörleri aktif sağlayıcıyla yeniden oluşturuluyor, lütfen bekleyin...',
+    reindexingBanner: 'Ürün vektörleri oluşturuluyor...',
+    reindexDone: (res) =>
+      `${res.updated}/${res.totalProcessed} ürünün 768 boyutlu vektörü güncellendi (${res.provider.toUpperCase()} / ${res.embedModel}).`,
+    reindexFailed: (m) => `Vektör güncelleme hatası: ${m}`,
+    addProductTitle: 'Yeni Ürün Ekle',
+    addProductSub: "Ürün PostgreSQL'e kaydedilir ve 768 boyutlu arama vektörü otomatik oluşturulur.",
+    fieldName: 'Ürün Adı *',
+    fieldNamePh: 'Örn: Organik Kavrulmuş Badem Ezmesi',
+    fieldBrand: 'Marka *',
+    fieldBrandPh: 'Örn: EgeDoğa',
+    fieldManufacturer: 'Üretici Firma *',
+    fieldManufacturerPh: 'Örn: İzmir Doğal Gıda A.Ş.',
+    fieldOrigin: 'Menşei / Ülke *',
+    fieldOriginPh: 'Türkiye',
+    fieldBarcode: 'Barkod (13 Hane) *',
+    generateBtn: 'Üret',
+    generateBarcodeTitle: 'Rastgele 13 haneli barkod üret',
+    fieldPrice: 'Fiyat (TL) *',
+    fieldWeight: 'Ağırlık (Gram) *',
+    fieldOrders: 'Başlangıç Sipariş Adedi',
+    fieldImageUrl: 'Görsel URL (İsteğe bağlı)',
+    fieldIngredients: 'İçindekiler (Virgülle ayırın) *',
+    fieldIngredientsPh: 'kavrulmuş badem, ayçiçek yağı, deniz tuzu',
+    fieldDesc: 'Ürün Açıklaması *',
+    fieldDescPh: 'Ürünün tadı, kullanım alanı ve öne çıkan özelliklerini yazın...',
+    saveProductBtn: 'Ürünü Kaydet ve Vektörle',
+    productAddedSuccess: (name) => `"${name}" eklendi ve 768 boyutlu arama vektörü kaydedildi.`,
+    originDatalist: [
+      'Türkiye',
+      'Yunanistan',
+      'İtalya',
+      'Almanya',
+      'İspanya',
+      'Belçika',
+      'Fransa',
+      'Japonya',
+      'Hollanda',
+      'İngiltere',
+    ],
+    defaultNetworkError:
+      'Yapay zeka servisi şu an yoğunluk yaşıyor veya geçici olarak ulaşılamıyor. Lütfen birkaç saniye bekleyip tekrar deneyin.',
+  },
+};
+
+function getStoredLang() {
+  try {
+    return localStorage.getItem(LANG_STORAGE_KEY) === 'tr' ? 'tr' : 'en';
+  } catch {
+    return 'en';
+  }
+}
 
 const state = {
+  lang: getStoredLang(),
   q: '',
   origins: new Set(),
   allOrigins: [],
@@ -29,14 +581,17 @@ const state = {
   totalPages: 1,
   products: [],
   total: 0,
+  catalogTotalCount: 500,
   searchMode: 'sql_filter',
   aiConfig: null,
+  dbHealth: null,
   chatHistory: [],
   chatBusy: false,
   assistantOpen: false,
 };
 
 const els = {
+  langSwitch: document.getElementById('langSwitch'),
   heroStrip: document.getElementById('heroStrip'),
   dismissHeroBtn: document.getElementById('dismissHeroBtn'),
   heroDemoChips: document.getElementById('heroDemoChips'),
@@ -103,6 +658,7 @@ const els = {
   clearChatBtn: document.getElementById('clearChatBtn'),
   closeAssistantBtn: document.getElementById('closeAssistantBtn'),
   chatMessages: document.getElementById('chatMessages'),
+  chatWelcomeText: document.getElementById('chatWelcomeText'),
   promptSuggestions: document.getElementById('promptSuggestions'),
   chatForm: document.getElementById('chatForm'),
   chatInput: document.getElementById('chatInput'),
@@ -128,6 +684,7 @@ const els = {
 
   addProductDialog: document.getElementById('addProductDialog'),
   addProductForm: document.getElementById('addProductForm'),
+  originDatalist: document.getElementById('originDatalist'),
   newBarcodeInput: document.getElementById('newBarcodeInput'),
   generateBarcodeBtn: document.getElementById('generateBarcodeBtn'),
   saveProductBtn: document.getElementById('saveProductBtn'),
@@ -144,28 +701,53 @@ let calloutHideTimer = null;
 let supportsDisplayTransition;
 
 // ==========================================================================
-// Yardımcı Fonksiyonlar
+// i18n & Yardımcı Fonksiyonlar
 // ==========================================================================
 
-const priceFmt = new Intl.NumberFormat('tr-TR', {
+function t(key, ...args) {
+  const dict = I18N[state.lang] || I18N.en;
+  const val = dict[key] ?? I18N.en[key];
+  if (typeof val === 'function') return val(...args);
+  return val ?? key;
+}
+
+const priceFmtEn = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-
-const dateFmt = new Intl.DateTimeFormat('tr-TR', {
+const priceFmtTr = new Intl.NumberFormat('tr-TR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const dateFmtEn = new Intl.DateTimeFormat('en-US', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+});
+const dateFmtTr = new Intl.DateTimeFormat('tr-TR', {
   day: '2-digit',
   month: 'short',
   year: 'numeric',
 });
 
 function formatPrice(val) {
-  return `${priceFmt.format(Number(val || 0))} TL`;
+  const fmt = state.lang === 'tr' ? priceFmtTr : priceFmtEn;
+  return `${fmt.format(Number(val || 0))} TL`;
 }
 
 function formatDate(iso) {
   if (!iso) return '-';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d);
+  if (Number.isNaN(d.getTime())) return '-';
+  return (state.lang === 'tr' ? dateFmtTr : dateFmtEn).format(d);
+}
+
+function formatProviderName(provider) {
+  const p = String(provider || '').toLowerCase();
+  if (p === 'gemini') return 'Gemini';
+  if (p === 'openai') return 'OpenAI';
+  if (p === 'ollama') return 'Ollama';
+  return provider ? String(provider).toUpperCase() : 'AI';
 }
 
 function daysAgoIso(days) {
@@ -201,10 +783,50 @@ function hasPalmOil(ingredients) {
   });
 }
 
-/**
- * Ürün adının başında marka adı zaten geçiyorsa (büyük/küçük harf duyarsız,
- * boşluk veya -/: ayırıcıyla) tekrar eden marka önekini temizler.
- */
+function isSamePresetIngredient(a, b) {
+  const fa = foldTr(a);
+  const fb = foldTr(b);
+  if (fa === fb) return true;
+  const groups = [
+    ['palm', 'palm oil', 'palm yagi', 'palmiye yagi'],
+    ['sugar', 'seker'],
+    ['gluten'],
+  ];
+  return groups.some((g) => g.includes(fa) && g.includes(fb));
+}
+
+function displayIngredientLabel(term) {
+  const f = foldTr(term);
+  if (state.lang === 'tr') {
+    if (f === 'palm oil' || f === 'palm') return 'palm yağı';
+    if (f === 'sugar') return 'şeker';
+    return term;
+  }
+  if (f === 'palm yagi' || f === 'palmiye yagi' || f === 'palm') return 'palm oil';
+  if (f === 'seker') return 'sugar';
+  return term;
+}
+
+function getOriginDisplayLabel(canonicalOrigin) {
+  const found = state.allOrigins.find((o) => (o.value || o.origin) === canonicalOrigin);
+  if (found && found.label) return found.label;
+  if (state.lang === 'tr') return canonicalOrigin;
+  const fallbackMap = {
+    'Türkiye': 'Turkey',
+    'İtalya': 'Italy',
+    'Yunanistan': 'Greece',
+    'Almanya': 'Germany',
+    'Belçika': 'Belgium',
+    'İspanya': 'Spain',
+    'Japonya': 'Japan',
+    'Fransa': 'France',
+    'Hollanda': 'Netherlands',
+    'İngiltere': 'United Kingdom',
+    'İsviçre': 'Switzerland',
+  };
+  return fallbackMap[canonicalOrigin] || canonicalOrigin;
+}
+
 function stripLeadingBrand(name, brand) {
   const rawName = String(name || '').trim();
   const rawBrand = String(brand || '').trim();
@@ -216,14 +838,12 @@ function stripLeadingBrand(name, brand) {
     return rawName;
   }
 
-  // Marka adının başka bir kelimenin parçası olmaması için sonrasındaki ayırıcıyı kontrol et
   const nextChar = rawName.slice(rawBrand.length, rawBrand.length + 1);
   if (nextChar && !/^[\s\-–—:|,/()]+$/.test(nextChar)) {
     return rawName;
   }
 
-  const remainder = rawName.slice(rawBrand.length).replace(/^[\s\-–—:|,/]+/, '').trim();
-  return remainder;
+  return rawName.slice(rawBrand.length).replace(/^[\s\-–—:|,/]+/, '').trim();
 }
 
 function isImeComposing(event) {
@@ -238,10 +858,6 @@ function debounce(fn, delay = 280) {
   };
 }
 
-/**
- * Modern Web Guidance: Firefox 129+ transition-behavior: allow-discrete kuralını
- * ayrıştırsa da display geçişini henüz desteklemediğinden gerçek çalışma zamanı testi yapar.
- */
 function canTransitionDisplay() {
   if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
   if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
@@ -258,15 +874,134 @@ function canTransitionDisplay() {
 }
 
 async function apiJson(url, options = {}) {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options,
+    });
+  } catch {
+    const netErr = new Error(t('defaultNetworkError'));
+    netErr.retryable = true;
+    netErr.code = 'AI_TIMEOUT';
+    throw netErr;
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Sunucu hatası (${res.status})`);
+    const err = new Error(data.error || t('defaultNetworkError'));
+    err.status = res.status;
+    err.code = data.code || 'API_ERROR';
+    err.retryable = data.retryable !== false;
+    throw err;
   }
   return data;
+}
+
+// ==========================================================================
+// Dil Değiştirici (EN Varsayılan | TR Anlık Geçiş)
+// ==========================================================================
+
+function renderPromptSuggestions() {
+  if (!els.promptSuggestions) return;
+  els.promptSuggestions.textContent = '';
+  const items = t('quickPrompts');
+  for (const item of items) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'suggestion-chip';
+    btn.dataset.prompt = item.prompt;
+
+    const kicker = document.createElement('span');
+    kicker.className = 'suggestion-kicker';
+    kicker.textContent = item.kicker;
+
+    const text = document.createElement('span');
+    text.className = 'suggestion-text';
+    text.textContent = item.text;
+
+    btn.append(kicker, text);
+    els.promptSuggestions.appendChild(btn);
+  }
+}
+
+function renderOriginDatalist() {
+  if (!els.originDatalist) return;
+  els.originDatalist.textContent = '';
+  for (const country of t('originDatalist')) {
+    const opt = document.createElement('option');
+    opt.value = country;
+    els.originDatalist.appendChild(opt);
+  }
+}
+
+function applyLanguageToDom() {
+  document.documentElement.lang = state.lang;
+  document.title = t('pageTitle');
+
+  if (els.langSwitch) {
+    els.langSwitch.querySelectorAll('[data-lang]').forEach((btn) => {
+      const active = btn.dataset.lang === state.lang;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n;
+    const translated = t(key);
+    if (typeof translated === 'string') {
+      el.textContent = translated;
+    }
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    const translated = t(el.dataset.i18nPlaceholder);
+    if (typeof translated === 'string') el.placeholder = translated;
+  });
+
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    const translated = t(el.dataset.i18nAria);
+    if (typeof translated === 'string') el.setAttribute('aria-label', translated);
+  });
+
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    const translated = t(el.dataset.i18nTitle);
+    if (typeof translated === 'string') el.title = translated;
+  });
+
+  // Hero demo chip queries
+  if (els.heroDemoChips) {
+    els.heroDemoChips.querySelectorAll('[data-hero-idx]').forEach((btn) => {
+      const idx = btn.dataset.heroIdx;
+      const queryKey = `heroChip${idx}Query`;
+      btn.dataset.heroQuery = t(queryKey);
+    });
+  }
+
+  if (els.heroProductCount) {
+    els.heroProductCount.textContent = t('heroProductsCount', state.catalogTotalCount);
+  }
+
+  renderPromptSuggestions();
+  renderOriginDatalist();
+
+  if (state.aiConfig) {
+    renderAiStatus(state.aiConfig, state.dbHealth);
+  }
+}
+
+async function setLanguage(nextLang) {
+  const normalized = nextLang === 'tr' ? 'tr' : 'en';
+  if (normalized === state.lang) return;
+
+  state.lang = normalized;
+  try {
+    localStorage.setItem(LANG_STORAGE_KEY, normalized);
+  } catch { }
+
+  applyLanguageToDom();
+  renderFilterTagsAndChips();
+  await Promise.all([loadFacets(), loadProducts({ resetPage: false })]);
 }
 
 // ==========================================================================
@@ -371,6 +1106,8 @@ function setupThemeToggle() {
   window.addEventListener('storage', (event) => {
     if (event.key === 'color-scheme') {
       applyScheme(getStoredScheme() || 'light');
+    } else if (event.key === LANG_STORAGE_KEY) {
+      setLanguage(getStoredLang());
     }
   });
 }
@@ -380,20 +1117,69 @@ function setupThemeToggle() {
 // ==========================================================================
 
 function getProductVisualTheme(product) {
-  const hay = foldTr(`${product.name} ${product.description}`);
+  const hay = foldTr(`${product.name} ${product.name_tr || ''} ${product.description}`);
   let iconType = 'snack';
 
-  if (hay.includes('zeytinyagi') || hay.includes('zeytin') || hay.includes('sirke') || hay.includes('sos')) {
+  if (
+    hay.includes('zeytinyagi') ||
+    hay.includes('olive oil') ||
+    hay.includes('zeytin') ||
+    hay.includes('olive') ||
+    hay.includes('sirke') ||
+    hay.includes('vinegar') ||
+    hay.includes('sos') ||
+    hay.includes('sauce')
+  ) {
     iconType = 'bottle';
-  } else if (hay.includes('cikolata') || hay.includes('kakao') || hay.includes('gofret') || hay.includes('biskuvi')) {
+  } else if (
+    hay.includes('cikolata') ||
+    hay.includes('chocolate') ||
+    hay.includes('kakao') ||
+    hay.includes('cocoa') ||
+    hay.includes('gofret') ||
+    hay.includes('wafer') ||
+    hay.includes('biskuvi') ||
+    hay.includes('biscuit')
+  ) {
     iconType = 'chocolate';
-  } else if (hay.includes('kahve') || hay.includes('espresso') || hay.includes('matcha') || hay.includes('cay') || hay.includes('sut') || hay.includes('icece')) {
+  } else if (
+    hay.includes('kahve') ||
+    hay.includes('coffee') ||
+    hay.includes('espresso') ||
+    hay.includes('matcha') ||
+    hay.includes('cay') ||
+    hay.includes('tea') ||
+    hay.includes('sut') ||
+    hay.includes('milk')
+  ) {
     iconType = 'cup';
-  } else if (hay.includes('peynir') || hay.includes('feta')) {
+  } else if (hay.includes('peynir') || hay.includes('feta') || hay.includes('cheese')) {
     iconType = 'cheese';
-  } else if (hay.includes('bal') || hay.includes('recel') || hay.includes('ezme') || hay.includes('krema') || hay.includes('pesto') || hay.includes('tapenade')) {
+  } else if (
+    hay.includes('bal') ||
+    hay.includes('honey') ||
+    hay.includes('recel') ||
+    hay.includes('jam') ||
+    hay.includes('ezme') ||
+    hay.includes('butter') ||
+    hay.includes('spread') ||
+    hay.includes('krema') ||
+    hay.includes('pesto') ||
+    hay.includes('tapenade')
+  ) {
     iconType = 'jar';
-  } else if (hay.includes('makarna') || hay.includes('eriste') || hay.includes('musli') || hay.includes('granola') || hay.includes('kraker') || hay.includes('un')) {
+  } else if (
+    hay.includes('makarna') ||
+    hay.includes('pasta') ||
+    hay.includes('eriste') ||
+    hay.includes('noodle') ||
+    hay.includes('musli') ||
+    hay.includes('muesli') ||
+    hay.includes('granola') ||
+    hay.includes('kraker') ||
+    hay.includes('cracker') ||
+    hay.includes('flour')
+  ) {
     iconType = 'grain';
   }
 
@@ -485,12 +1271,48 @@ function createBarcodeSvg(code) {
   return svg;
 }
 
+function createNoticeIconSvg() {
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('chat-notice-icon');
+
+  const circle = document.createElementNS(svgNS, 'circle');
+  circle.setAttribute('cx', '12');
+  circle.setAttribute('cy', '12');
+  circle.setAttribute('r', '10');
+
+  const line1 = document.createElementNS(svgNS, 'line');
+  line1.setAttribute('x1', '12');
+  line1.setAttribute('y1', '8');
+  line1.setAttribute('x2', '12');
+  line1.setAttribute('y2', '12');
+
+  const line2 = document.createElementNS(svgNS, 'line');
+  line2.setAttribute('x1', '12');
+  line2.setAttribute('y1', '16');
+  line2.setAttribute('x2', '12.01');
+  line2.setAttribute('y2', '16');
+
+  svg.append(circle, line1, line2);
+  return svg;
+}
+
 // ==========================================================================
 // Veri Çekme, Durum Rozetleri ve Fasetler
 // ==========================================================================
 
 function buildQueryParams() {
   const params = new URLSearchParams();
+  params.set('lang', state.lang);
   if (state.q.trim()) params.set('q', state.q.trim());
   if (state.origins.size > 0) params.set('origin', [...state.origins].join(','));
   if (state.excludeIngredients.length > 0) params.set('exclude_ingredients', state.excludeIngredients.join(','));
@@ -514,23 +1336,27 @@ async function loadHealthAndAi() {
   try {
     const health = await apiJson('/api/health');
     state.aiConfig = health.ai;
+    state.dbHealth = health.db;
     renderAiStatus(health.ai, health.db);
 
-    if (health.db && health.db.totalProducts > 0 && els.heroProductCount) {
-      els.heroProductCount.textContent = `${health.db.totalProducts} Ürün`;
+    if (health.db && health.db.totalProducts > 0) {
+      state.catalogTotalCount = health.db.totalProducts;
+      if (els.heroProductCount) {
+        els.heroProductCount.textContent = t('heroProductsCount', state.catalogTotalCount);
+      }
     }
 
     if (health.db && health.db.totalProducts > 0 && health.db.embeddedProducts < health.db.totalProducts) {
       showSystemBanner(
-        `${health.db.totalProducts} üründen ${health.db.embeddedProducts} tanesinin vektörü hazır. Anlamsal arama için eksik vektörleri tamamlayabilirsiniz.`,
+        t('missingVectorsNotice', health.db.totalProducts, health.db.embeddedProducts),
         false,
-        { label: 'Vektörleri Tamamla', action: () => triggerReindex(true) }
+        { label: t('completeVectorsBtn'), action: () => triggerReindex(true) }
       );
     } else {
       hideSystemBanner();
     }
   } catch (err) {
-    showSystemBanner(`Sunucu/Veritabanı bağlantısı kurulamadı: ${err.message}`, true);
+    showSystemBanner(t('dbConnectError', err.message), true);
   }
 }
 
@@ -547,11 +1373,11 @@ function renderAiStatus(aiConfig, dbHealth) {
     openai: aiConfig.openai.embedModel,
   };
 
-  const fullLabel = labels[aiConfig.provider] || 'Model Ayarları';
+  const fullLabel = labels[aiConfig.provider] || t('modelSettingsBtn');
   const modelOnly = fullLabel.includes('· ') ? fullLabel.split('· ')[1] : fullLabel;
 
   els.aiStatusLabel.textContent = fullLabel;
-  els.openAiSettingsBtn.title = `Model Ayarları (${fullLabel})`;
+  els.openAiSettingsBtn.title = `${t('modelSettingsTitle')} (${fullLabel})`;
   els.assistantEngineMeta.textContent = `${aiConfig.provider.toUpperCase()} · ${modelOnly} · ${embedModels[aiConfig.provider]}`;
   els.assistantEngineMeta.title = els.assistantEngineMeta.textContent;
 
@@ -593,13 +1419,13 @@ function hideSystemBanner() {
 
 async function loadFacets() {
   try {
-    const facets = await apiJson('/api/products/facets');
-    renderOriginFacets(facets.origins || []);
+    const facets = await apiJson(`/api/products/facets?lang=${state.lang}`);
+    renderOriginFacets(facets.origins || [], true);
   } catch {
     els.originFacets.textContent = '';
     const p = document.createElement('p');
     p.className = 'muted-small';
-    p.textContent = 'Filtreler yüklenemedi.';
+    p.textContent = t('facetsLoadError');
     els.originFacets.appendChild(p);
     els.toggleAllOriginsBtn.hidden = true;
   }
@@ -610,9 +1436,10 @@ let lastOriginFacetsSignature = '';
 function renderOriginFacets(origins, forceRender = false) {
   state.allOrigins = Array.isArray(origins) ? origins : [];
   const sig = JSON.stringify([
+    state.lang,
     state.showAllOrigins,
     [...state.origins].sort(),
-    state.allOrigins.map((o) => [o.origin, o.count]),
+    state.allOrigins.map((o) => [o.value || o.origin, o.label || o.origin, o.count]),
   ]);
 
   if (!forceRender && sig === lastOriginFacetsSignature && els.originFacets.querySelector('input[type="checkbox"]')) {
@@ -625,7 +1452,7 @@ function renderOriginFacets(origins, forceRender = false) {
   if (state.allOrigins.length === 0) {
     const p = document.createElement('p');
     p.className = 'muted-small';
-    p.textContent = 'Henüz ülke verisi yok.';
+    p.textContent = t('noOrigins');
     els.originFacets.appendChild(p);
     els.toggleAllOriginsBtn.hidden = true;
     return;
@@ -636,15 +1463,18 @@ function renderOriginFacets(origins, forceRender = false) {
 
   if (!state.showAllOrigins && state.allOrigins.length > ORIGIN_PREVIEW_LIMIT) {
     const firstSlice = state.allOrigins.slice(0, ORIGIN_PREVIEW_LIMIT);
-    const firstNames = new Set(firstSlice.map((o) => o.origin));
+    const firstKeys = new Set(firstSlice.map((o) => o.value || o.origin));
     const checkedExtras = state.allOrigins.filter(
-      (o) => !firstNames.has(o.origin) && state.origins.has(o.origin)
+      (o) => !firstKeys.has(o.value || o.origin) && state.origins.has(o.value || o.origin)
     );
     visibleOrigins = [...firstSlice, ...checkedExtras];
     hiddenCount = state.allOrigins.length - visibleOrigins.length;
   }
 
   for (const item of visibleOrigins) {
+    const value = item.value || item.origin;
+    const displayLabel = item.label || item.origin;
+
     const label = document.createElement('label');
     label.className = 'filter-check';
 
@@ -653,16 +1483,16 @@ function renderOriginFacets(origins, forceRender = false) {
 
     const input = document.createElement('input');
     input.type = 'checkbox';
-    input.value = item.origin;
-    input.checked = state.origins.has(item.origin);
+    input.value = value;
+    input.checked = state.origins.has(value);
     input.addEventListener('change', () => {
-      if (input.checked) state.origins.add(item.origin);
-      else state.origins.delete(item.origin);
+      if (input.checked) state.origins.add(value);
+      else state.origins.delete(value);
       loadProducts();
     });
 
     const text = document.createElement('span');
-    text.textContent = item.origin;
+    text.textContent = displayLabel;
 
     left.append(input, text);
 
@@ -677,8 +1507,8 @@ function renderOriginFacets(origins, forceRender = false) {
   if (state.allOrigins.length > ORIGIN_PREVIEW_LIMIT) {
     els.toggleAllOriginsBtn.hidden = false;
     els.toggleAllOriginsBtn.textContent = state.showAllOrigins
-      ? 'Daha az göster'
-      : `Tümünü göster (+${hiddenCount})`;
+      ? t('showLess')
+      : t('showAllPlus', hiddenCount);
   } else {
     els.toggleAllOriginsBtn.hidden = true;
   }
@@ -693,7 +1523,7 @@ async function loadProducts({ resetPage = true } = {}) {
     state.page = 1;
   }
   renderFilterTagsAndChips();
-  els.resultMeta.textContent = 'Aranıyor...';
+  els.resultMeta.textContent = t('searching');
 
   try {
     const params = buildQueryParams();
@@ -711,23 +1541,23 @@ async function loadProducts({ resetPage = true } = {}) {
     }
 
     els.catalogHeading.textContent = state.q.trim()
-      ? `"${state.q.trim()}" Arama Sonuçları`
-      : 'Ürün Kataloğu';
+      ? t('searchResultsHeading', state.q.trim())
+      : t('catalogHeading');
 
     const startIdx = state.total > 0 ? (state.page - 1) * state.limit + 1 : 0;
     const endIdx = Math.min(state.page * state.limit, state.total);
     els.resultMeta.textContent =
       state.total > state.limit
-        ? `${state.total} üründen ${startIdx}–${endIdx} arası gösteriliyor`
-        : `${state.total} ürün listeleniyor`;
+        ? t('showingRange', state.total, startIdx, endIdx)
+        : t('listingCount', state.total);
 
     if (state.q.trim()) {
       els.searchModeBadge.hidden = false;
       if (state.searchMode === 'hybrid') {
-        els.searchModeBadge.textContent = 'Hibrit: pgvector + SQL';
+        els.searchModeBadge.textContent = t('hybridBadge');
         els.searchModeBadge.classList.remove('warn');
       } else {
-        els.searchModeBadge.textContent = 'Kelime / SQL Modu';
+        els.searchModeBadge.textContent = t('lexicalBadge');
         els.searchModeBadge.classList.add('warn');
       }
     } else {
@@ -735,14 +1565,15 @@ async function loadProducts({ resetPage = true } = {}) {
     }
 
     if (data.embeddingWarning) {
-      showSystemBanner(`Anlamsal arama uyarısı (kelime + SQL sonuçları gösteriliyor): ${data.embeddingWarning}`, false);
+      showSystemBanner(t('embeddingNotice', data.embeddingWarning), false);
     }
 
+    renderFilterTagsAndChips();
     renderProductGrid(state.products);
     renderPagination();
   } catch (err) {
-    els.resultMeta.textContent = 'Hata oluştu';
-    showSystemBanner(`Ürünler alınamadı: ${err.message}`, true);
+    els.resultMeta.textContent = t('errorOccurred');
+    showSystemBanner(t('fetchProductsError', err.message), true);
   }
 }
 
@@ -775,7 +1606,7 @@ function renderPagination() {
   const prevBtn = document.createElement('button');
   prevBtn.type = 'button';
   prevBtn.className = 'page-btn';
-  prevBtn.textContent = 'Önceki';
+  prevBtn.textContent = t('prevPage');
   prevBtn.disabled = state.page <= 1;
   prevBtn.addEventListener('click', () => goToPage(state.page - 1));
   controls.appendChild(prevBtn);
@@ -808,7 +1639,7 @@ function renderPagination() {
   const nextBtn = document.createElement('button');
   nextBtn.type = 'button';
   nextBtn.className = 'page-btn';
-  nextBtn.textContent = 'Sonraki';
+  nextBtn.textContent = t('nextPage');
   nextBtn.disabled = state.page >= state.totalPages;
   nextBtn.addEventListener('click', () => goToPage(state.page + 1));
   controls.appendChild(nextBtn);
@@ -817,7 +1648,7 @@ function renderPagination() {
   const endIdx = Math.min(state.page * state.limit, state.total);
   const info = document.createElement('span');
   info.className = 'pagination-info';
-  info.textContent = `${state.total} üründen ${startIdx}–${endIdx} arası gösteriliyor`;
+  info.textContent = t('showingRange', state.total, startIdx, endIdx);
 
   els.paginationBar.append(controls, info);
 }
@@ -830,15 +1661,15 @@ function renderProductGrid(products) {
     empty.className = 'empty-state';
 
     const h3 = document.createElement('h3');
-    h3.textContent = 'Kriterlerinize uygun ürün bulunamadı';
+    h3.textContent = t('emptyTitle');
 
     const p = document.createElement('p');
-    p.textContent = 'Filtreleri esnetmeyi deneyebilir veya sağ alttaki AI Asistan üzerinden doğal dilde sorabilirsiniz.';
+    p.textContent = t('emptyDesc');
 
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn-primary';
-    btn.textContent = 'Tüm Filtreleri Temizle';
+    btn.textContent = t('clearAllFilters');
     btn.addEventListener('click', resetAllFilters);
 
     empty.append(h3, p, btn);
@@ -858,7 +1689,7 @@ function createProductCard(product) {
   const visual = getProductVisualTheme(product);
   const palmPresent = hasPalmOil(product.ingredients);
 
-  // 1. Üst Görsel Alanı (4:3 tam genişlik, sol üst menşei, sağ üst opsiyonel eşleşme)
+  // 1. Top 4:3 Image Area
   const media = document.createElement('div');
   media.className = 'card-media';
   media.addEventListener('click', () => openProductDetail(product));
@@ -898,12 +1729,16 @@ function createProductCard(product) {
   if (state.q.trim() && Number(product.hybrid_score) > 0) {
     const scoreBadge = document.createElement('span');
     scoreBadge.className = 'card-media-score';
-    scoreBadge.title = `Kelime: %${Math.round((product.keyword_score || 0) * 100)} · Anlamsal: %${Math.round((product.vector_score || 0) * 100)}`;
-    scoreBadge.textContent = `%${Math.round(product.hybrid_score * 100)} eşleşme`;
+    scoreBadge.title = t(
+      'matchTooltip',
+      Math.round((product.keyword_score || 0) * 100),
+      Math.round((product.vector_score || 0) * 100)
+    );
+    scoreBadge.textContent = t('matchPct', Math.round(product.hybrid_score * 100));
     media.appendChild(scoreBadge);
   }
 
-  // 2. Kart Gövdesi: Trendyol Sadeliğinde (Marka + Başlık -> Turuncu Fiyat + Gramaj/Sipariş -> Palm + Tek Satır İçerik)
+  // 2. Card Body
   const body = document.createElement('div');
   body.className = 'card-body';
 
@@ -934,7 +1769,7 @@ function createProductCard(product) {
 
   const statsSpan = document.createElement('span');
   statsSpan.className = 'card-stats';
-  statsSpan.textContent = `${product.weight_grams} g · ${product.order_count} sipariş`;
+  statsSpan.textContent = `${product.weight_grams} g · ${t('ordersCount', product.order_count)}`;
 
   priceBlock.append(priceEl, statsSpan);
 
@@ -943,7 +1778,7 @@ function createProductCard(product) {
 
   const palmBadge = document.createElement('span');
   palmBadge.className = `status-badge ${palmPresent ? 'palm-has' : 'palm-free'}`;
-  palmBadge.textContent = palmPresent ? 'Palm Yağı İçerir' : 'Palm Yağı İçermez';
+  palmBadge.textContent = palmPresent ? t('palmHas') : t('palmFree');
   infoFooter.appendChild(palmBadge);
 
   const ingredients = Array.isArray(product.ingredients) ? product.ingredients : [];
@@ -962,16 +1797,16 @@ function createProductCard(product) {
   const detailBtn = document.createElement('button');
   detailBtn.type = 'button';
   detailBtn.className = 'btn btn-outline';
-  detailBtn.textContent = 'İncele';
+  detailBtn.textContent = t('viewDetails');
   detailBtn.addEventListener('click', () => openProductDetail(product));
 
   const askBtn = document.createElement('button');
   askBtn.type = 'button';
   askBtn.className = 'btn btn-brand-soft';
-  askBtn.textContent = 'Asistana Sor';
+  askBtn.textContent = t('askAssistant');
   askBtn.addEventListener('click', () => {
     openAssistant();
-    sendAssistantPrompt(`Barkodu ${product.barcode} olan ürünün üreticisi, içindekileri ve detayları nedir?`);
+    sendAssistantPrompt(t('askAboutProductPrompt', product.barcode));
   });
 
   footer.append(detailBtn, askBtn);
@@ -982,7 +1817,7 @@ function createProductCard(product) {
 }
 
 // ==========================================================================
-// 2 Sütunlu Editoryal Ürün Detay Modalı
+// 2-Column Editorial Product Detail Modal
 // ==========================================================================
 
 function openProductDetail(product) {
@@ -1033,11 +1868,11 @@ function openProductDetail(product) {
 
   const originBadge = document.createElement('span');
   originBadge.className = 'detail-origin-badge';
-  originBadge.textContent = `Menşei: ${product.origin}`;
+  originBadge.textContent = t('originBadge', product.origin);
 
   const palmBadge = document.createElement('span');
   palmBadge.className = `status-badge ${palmPresent ? 'palm-has' : 'palm-free'}`;
-  palmBadge.textContent = palmPresent ? 'Palm Yağı İçerir' : 'Palm Yağı İçermez';
+  palmBadge.textContent = palmPresent ? t('palmHas') : t('palmFree');
 
   mediaBadges.append(originBadge, palmBadge);
 
@@ -1046,7 +1881,7 @@ function openProductDetail(product) {
   const barcodeLeft = document.createElement('div');
   const bLabel = document.createElement('small');
   bLabel.className = 'muted-small';
-  bLabel.textContent = '13 Haneli GS1 Barkod';
+  bLabel.textContent = t('gs1BarcodeLabel');
   const codeEl = document.createElement('code');
   codeEl.textContent = product.barcode;
   barcodeLeft.append(bLabel, codeEl);
@@ -1064,17 +1899,17 @@ function openProductDetail(product) {
   priceVal.textContent = formatPrice(product.price);
   const priceSub = document.createElement('span');
   priceSub.className = 'detail-price-sub tabular-nums';
-  priceSub.textContent = `${product.weight_grams} g · ${product.order_count} sipariş`;
+  priceSub.textContent = `${product.weight_grams} g · ${t('ordersCount', product.order_count)}`;
   priceHeader.append(priceVal, priceSub);
 
   const desc = document.createElement('p');
   desc.className = 'detail-description';
-  desc.textContent = product.description || 'Açıklama bulunmuyor.';
+  desc.textContent = product.description || t('noDescription');
 
   const ingSection = document.createElement('div');
   const ingTitle = document.createElement('h3');
   ingTitle.className = 'detail-ingredients-title';
-  ingTitle.textContent = 'Tüm İçindekiler';
+  ingTitle.textContent = t('fullIngredients');
 
   const ingList = document.createElement('div');
   ingList.className = 'ingredient-chips';
@@ -1091,12 +1926,12 @@ function openProductDetail(product) {
   statsGrid.className = 'detail-grid';
 
   const stats = [
-    ['Üretici Firma', product.manufacturer],
-    ['Marka', product.brand],
-    ['Menşei / Ülke', product.origin],
-    ['Ağırlık', `${product.weight_grams} gram`],
-    ['Toplam Sipariş', `${product.order_count} adet`],
-    ['Eklenme Tarihi', formatDate(product.created_at)],
+    [t('statManufacturer'), product.manufacturer],
+    [t('statBrand'), product.brand],
+    [t('statOrigin'), product.origin],
+    [t('statWeight'), t('statWeightVal', product.weight_grams)],
+    [t('statOrders'), t('statOrdersVal', product.order_count)],
+    [t('statDateAdded'), formatDate(product.created_at)],
   ];
 
   for (const [label, value] of stats) {
@@ -1119,19 +1954,17 @@ function openProductDetail(product) {
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'btn btn-subtle';
-  closeBtn.textContent = 'Kapat';
+  closeBtn.textContent = t('closeBtn');
   closeBtn.addEventListener('click', () => els.productDetailDialog.close());
 
   const askBtn = document.createElement('button');
   askBtn.type = 'button';
   askBtn.className = 'btn btn-primary';
-  askBtn.textContent = 'Bu Ürün Hakkında Asistana Sor';
+  askBtn.textContent = t('askAssistantAboutThis');
   askBtn.addEventListener('click', () => {
     els.productDetailDialog.close();
     openAssistant();
-    sendAssistantPrompt(
-      `Barkodu ${product.barcode} olan "${product.name}" ürünü hakkında bilgi ver ve benzer alternatifler varsa öner.`
-    );
+    sendAssistantPrompt(t('askSimilarProductPrompt', product.barcode, product.name));
   });
 
   footer.append(closeBtn, askBtn);
@@ -1146,15 +1979,16 @@ function openProductDetail(product) {
 function renderFilterTagsAndChips() {
   els.activeExcludeTags.textContent = '';
   state.excludeIngredients.forEach((term) => {
+    const shown = displayIngredientLabel(term);
     const tag = document.createElement('span');
     tag.className = 'filter-tag negative';
-    tag.textContent = `✕ ${term}`;
+    tag.textContent = `✕ ${shown}`;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.setAttribute('aria-label', `${term} filtresini kaldır`);
+    btn.setAttribute('aria-label', t('removeChipAria', shown));
     btn.textContent = '×';
     btn.addEventListener('click', () => {
-      state.excludeIngredients = state.excludeIngredients.filter((t) => t !== term);
+      state.excludeIngredients = state.excludeIngredients.filter((x) => x !== term);
       loadProducts();
     });
     tag.appendChild(btn);
@@ -1163,21 +1997,22 @@ function renderFilterTagsAndChips() {
 
   els.excludePresetPills.querySelectorAll('[data-exclude]').forEach((btn) => {
     const val = btn.dataset.exclude;
-    const isActive = state.excludeIngredients.some((t) => foldTr(t) === foldTr(val));
+    const isActive = state.excludeIngredients.some((item) => isSamePresetIngredient(item, val));
     btn.classList.toggle('active', isActive);
   });
 
   els.activeIncludeTags.textContent = '';
   state.includeIngredients.forEach((term) => {
+    const shown = displayIngredientLabel(term);
     const tag = document.createElement('span');
     tag.className = 'filter-tag';
-    tag.textContent = `+ ${term}`;
+    tag.textContent = `+ ${shown}`;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.setAttribute('aria-label', `${term} filtresini kaldır`);
+    btn.setAttribute('aria-label', t('removeChipAria', shown));
     btn.textContent = '×';
     btn.addEventListener('click', () => {
-      state.includeIngredients = state.includeIngredients.filter((t) => t !== term);
+      state.includeIngredients = state.includeIngredients.filter((x) => x !== term);
       loadProducts();
     });
     tag.appendChild(btn);
@@ -1187,7 +2022,7 @@ function renderFilterTagsAndChips() {
   const chips = [];
   if (state.q.trim()) {
     chips.push({
-      label: `Arama: "${state.q.trim()}"`,
+      label: t('chipSearch', state.q.trim()),
       remove: () => {
         state.q = '';
         els.searchInput.value = '';
@@ -1197,7 +2032,7 @@ function renderFilterTagsAndChips() {
   }
   state.origins.forEach((origin) => {
     chips.push({
-      label: `Menşei: ${origin}`,
+      label: t('chipOrigin', getOriginDisplayLabel(origin)),
       remove: () => {
         state.origins.delete(origin);
         syncOriginCheckboxes();
@@ -1206,7 +2041,7 @@ function renderFilterTagsAndChips() {
   });
   state.excludeIngredients.forEach((ing) => {
     chips.push({
-      label: `İçermeyen: ${ing}`,
+      label: t('chipExclude', displayIngredientLabel(ing)),
       remove: () => {
         state.excludeIngredients = state.excludeIngredients.filter((x) => x !== ing);
       },
@@ -1214,7 +2049,7 @@ function renderFilterTagsAndChips() {
   });
   state.includeIngredients.forEach((ing) => {
     chips.push({
-      label: `İçeren: ${ing}`,
+      label: t('chipInclude', displayIngredientLabel(ing)),
       remove: () => {
         state.includeIngredients = state.includeIngredients.filter((x) => x !== ing);
       },
@@ -1222,7 +2057,7 @@ function renderFilterTagsAndChips() {
   });
   if (state.minPrice !== '' || state.maxPrice !== '') {
     chips.push({
-      label: `Fiyat: ${state.minPrice || '0'} – ${state.maxPrice || '∞'} TL`,
+      label: t('chipPrice', state.minPrice, state.maxPrice),
       remove: () => {
         state.minPrice = '';
         state.maxPrice = '';
@@ -1233,7 +2068,7 @@ function renderFilterTagsAndChips() {
   }
   if (state.minOrders !== '') {
     chips.push({
-      label: `Sipariş ≥ ${state.minOrders}`,
+      label: t('chipOrders', state.minOrders),
       remove: () => {
         state.minOrders = '';
         els.minOrdersInput.value = '';
@@ -1242,7 +2077,7 @@ function renderFilterTagsAndChips() {
   }
   if (state.minWeight !== '' || state.maxWeight !== '') {
     chips.push({
-      label: `Ağırlık: ${state.minWeight || '0'} – ${state.maxWeight || '∞'} g`,
+      label: t('chipWeight', state.minWeight, state.maxWeight),
       remove: () => {
         state.minWeight = '';
         state.maxWeight = '';
@@ -1253,7 +2088,7 @@ function renderFilterTagsAndChips() {
   }
   if (state.dateAfter) {
     chips.push({
-      label: `Tarih ≥ ${state.dateAfter}`,
+      label: t('chipDate', state.dateAfter),
       remove: () => {
         state.dateAfter = '';
         els.dateAfterInput.value = '';
@@ -1262,7 +2097,7 @@ function renderFilterTagsAndChips() {
   }
   if (state.brand.trim()) {
     chips.push({
-      label: `Marka: ${state.brand.trim()}`,
+      label: t('chipBrand', state.brand.trim()),
       remove: () => {
         state.brand = '';
         els.brandInput.value = '';
@@ -1271,7 +2106,7 @@ function renderFilterTagsAndChips() {
   }
   if (state.manufacturer.trim()) {
     chips.push({
-      label: `Üretici: ${state.manufacturer.trim()}`,
+      label: t('chipManufacturer', state.manufacturer.trim()),
       remove: () => {
         state.manufacturer = '';
         els.manufacturerInput.value = '';
@@ -1280,7 +2115,7 @@ function renderFilterTagsAndChips() {
   }
   if (state.barcode.trim()) {
     chips.push({
-      label: `Barkod: ${state.barcode.trim()}`,
+      label: t('chipBarcode', state.barcode.trim()),
       remove: () => {
         state.barcode = '';
         els.barcodeInput.value = '';
@@ -1301,7 +2136,7 @@ function renderFilterTagsAndChips() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = '×';
-    btn.setAttribute('aria-label', `${chip.label} kaldır`);
+    btn.setAttribute('aria-label', t('removeChipAria', chip.label));
     btn.addEventListener('click', () => {
       chip.remove();
       loadProducts();
@@ -1314,7 +2149,7 @@ function renderFilterTagsAndChips() {
     const clearAllBtn = document.createElement('button');
     clearAllBtn.type = 'button';
     clearAllBtn.className = 'clear-all-chips-btn';
-    clearAllBtn.textContent = 'Tümünü temizle';
+    clearAllBtn.textContent = t('clearAllShort');
     clearAllBtn.addEventListener('click', resetAllFilters);
     els.activeFilterChips.appendChild(clearAllBtn);
   }
@@ -1389,8 +2224,12 @@ function applyExtractedFiltersToCatalog(extracted) {
   }
   if (Array.isArray(extracted.exclude_ingredients)) {
     state.excludeIngredients = [...extracted.exclude_ingredients];
-    const presetFolded = new Set(['palm yagi', 'seker', 'gluten']);
-    const hasCustomExclude = state.excludeIngredients.some((t) => !presetFolded.has(foldTr(t)));
+    const hasCustomExclude = state.excludeIngredients.some(
+      (item) =>
+        !isSamePresetIngredient(item, 'palm oil') &&
+        !isSamePresetIngredient(item, 'sugar') &&
+        !isSamePresetIngredient(item, 'gluten')
+    );
     if (hasCustomExclude && els.ingredientsAccordion) els.ingredientsAccordion.open = true;
   }
   if (Array.isArray(extracted.include_ingredients) && extracted.include_ingredients.length > 0) {
@@ -1500,7 +2339,6 @@ async function closeAssistant() {
     return;
   }
 
-  // Firefox çıkış animasyonu yedeği: opacity/transform bitince hidden=true yap
   els.assistantPanel.setAttribute('data-closing', '');
   const animations = els.assistantPanel.getAnimations();
   if (animations.length > 0) {
@@ -1516,7 +2354,7 @@ async function closeAssistant() {
 }
 
 // ==========================================================================
-// AI Asistan Sohbeti, Canlı RAG İlerleme Kartı ve 48x48 Kanıt Kartları
+// AI Asistan Sohbeti — Görsel Öncelikli Düzen, Katlanabilir Analiz & Akıllı Scroll
 // ==========================================================================
 
 function appendFormattedAnswer(container, text) {
@@ -1565,6 +2403,21 @@ function scrollChatBottom() {
   els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
 }
 
+/**
+ * Akıllı Scroll: Yeni asistan yanıtı geldiğinde en alta atmak yerine
+ * yeni balonun üst başlangıcını sohbet penceresinin tepesine hizalar.
+ */
+function scrollMessageToTop(messageEl) {
+  if (!messageEl) return;
+  window.requestAnimationFrame(() => {
+    const targetTop = Math.max(0, messageEl.offsetTop - 12);
+    els.chatMessages.scrollTo({
+      top: targetTop,
+      behavior: 'smooth',
+    });
+  });
+}
+
 function appendUserMessage(text) {
   const wrap = document.createElement('div');
   wrap.className = 'chat-msg user';
@@ -1599,20 +2452,15 @@ function appendLoadingBubble() {
 
   const title = document.createElement('span');
   title.className = 'rag-loading-title';
-  title.textContent = 'AI Asistan katalogda arıyor';
+  title.textContent = t('ragLoadingTitle');
 
   const timerEl = document.createElement('span');
   timerEl.className = 'rag-timer';
-  timerEl.textContent = '0.0 sn';
+  timerEl.textContent = t('secondsUnit', '0.0');
 
   topRow.append(title, timerEl);
 
-  const stepLabels = [
-    'Sorgu ve filtre niyeti çözümleniyor...',
-    'PostgreSQL ve pgvector hibrit araması çalışıyor...',
-    'Katalog kayıtları doğrulanıp yanıt hazırlanıyor...',
-  ];
-
+  const stepLabels = t('ragSteps');
   const stepsList = document.createElement('ol');
   stepsList.className = 'rag-steps';
 
@@ -1640,8 +2488,8 @@ function appendLoadingBubble() {
 
   const startedAt = performance.now();
   const intervalId = window.setInterval(() => {
-    const elapsedSec = (performance.now() - startedAt) / 1000;
-    timerEl.textContent = `${elapsedSec.toFixed(1)} sn`;
+    const elapsedSec = ((performance.now() - startedAt) / 1000).toFixed(1);
+    timerEl.textContent = t('secondsUnit', elapsedSec);
   }, 100);
 
   const advanceToStep = (activeIndex) => {
@@ -1674,32 +2522,79 @@ function appendLoadingBubble() {
   };
 }
 
-function appendAssistantResponse(data) {
+function buildNoticeCard(message, retryPrompt, canRetry = true) {
+  const card = document.createElement('div');
+  card.className = 'chat-notice-card';
+  card.setAttribute('role', 'status');
+
+  const row = document.createElement('div');
+  row.className = 'chat-notice-row';
+  row.appendChild(createNoticeIconSvg());
+
+  const textEl = document.createElement('span');
+  textEl.textContent = message;
+  row.appendChild(textEl);
+  card.appendChild(row);
+
+  if (canRetry && retryPrompt) {
+    const actions = document.createElement('div');
+    actions.className = 'chat-notice-actions';
+
+    const retryBtn = document.createElement('button');
+    retryBtn.type = 'button';
+    retryBtn.className = 'chat-retry-btn';
+    retryBtn.textContent = t('tryAgainBtn');
+    retryBtn.addEventListener('click', () => {
+      sendAssistantPrompt(retryPrompt);
+    });
+    actions.appendChild(retryBtn);
+    card.appendChild(actions);
+  }
+
+  return card;
+}
+
+function appendAssistantResponse(data, originalPrompt = '') {
   const wrap = document.createElement('div');
   wrap.className = 'chat-msg assistant';
 
-  const bubble = document.createElement('div');
-  bubble.className = 'chat-bubble';
-  appendFormattedAnswer(bubble, data.answer);
+  const products = Array.isArray(data.products) ? data.products : [];
+  const hasProducts = products.length > 0;
+  const answerText = String(data.answer || '').trim();
 
+  // 1. Tek satırlık şık özet başlığı (ör. "22 matches · Gemini · 9.1s")
   if (data.meta) {
-    const metaLine = document.createElement('div');
-    metaLine.className = 'chat-meta-line';
-    const left = document.createElement('span');
-    left.textContent = `${String(data.meta.provider || '').toUpperCase()} · ${data.meta.llmModel || ''}`;
-    const right = document.createElement('span');
-    right.textContent = `${data.meta.totalMatches ?? 0} eşleşme · ${((data.meta.elapsedMs || 0) / 1000).toFixed(1)} sn`;
-    metaLine.append(left, right);
-    bubble.appendChild(metaLine);
-  }
-  wrap.appendChild(bubble);
+    const summaryBar = document.createElement('div');
+    summaryBar.className = 'chat-summary-header';
 
-  // 48x48 Gerçek Ürün Fotoğraflı Kanıt Kartları
-  if (Array.isArray(data.products) && data.products.length > 0) {
+    const mainSpan = document.createElement('span');
+    mainSpan.className = 'chat-summary-main tabular-nums';
+
+    const dot = document.createElement('span');
+    dot.className = `chat-summary-dot${data.partialFallback ? ' fallback' : ''}`;
+    dot.setAttribute('aria-hidden', 'true');
+
+    const elapsedStr = ((data.meta.elapsedMs || 0) / 1000).toFixed(1);
+    const matchesText = t('matchesLabel', data.meta.totalMatches ?? products.length);
+    const providerText = formatProviderName(data.meta.provider);
+    const timeText = t('secondsUnit', elapsedStr);
+
+    mainSpan.append(dot, document.createTextNode(`${matchesText} · ${providerText} · ${timeText}`));
+    summaryBar.appendChild(mainSpan);
+    wrap.appendChild(summaryBar);
+  }
+
+  // 2. Akıllı Fallback Bilgi Bandı (ürünler bulundu ama Gemini özeti yoğunluktan üretilemediyse)
+  if (data.partialFallback && data.aiNotice?.message) {
+    wrap.appendChild(buildNoticeCard(data.aiNotice.message, originalPrompt, data.aiNotice.retryable !== false));
+  }
+
+  // 3. Görsel Öncelikli Ürün Kartları (hemen görünür)
+  if (hasProducts) {
     const list = document.createElement('div');
     list.className = 'chat-products-list';
 
-    data.products.slice(0, 6).forEach((product) => {
+    products.slice(0, 6).forEach((product) => {
       const cardBtn = document.createElement('button');
       cardBtn.type = 'button';
       cardBtn.className = 'chat-product-card';
@@ -1742,7 +2637,7 @@ function appendAssistantResponse(data) {
 
       const sub = document.createElement('div');
       sub.className = 'chat-product-sub';
-      const palmLabel = hasPalmOil(product.ingredients) ? 'Palm yağlı' : 'Palm yağsız';
+      const palmLabel = hasPalmOil(product.ingredients) ? t('palmHasShort') : t('palmFreeShort');
       sub.textContent = `${product.brand} · ${product.origin} · ${palmLabel}`;
 
       info.append(title, sub);
@@ -1756,9 +2651,31 @@ function appendAssistantResponse(data) {
     });
 
     wrap.appendChild(list);
+
+    // 4. Katlanabilir Metin Analizi (ürün kartları varsa varsayılan KAPALI)
+    if (answerText) {
+      const analysisDetails = document.createElement('details');
+      analysisDetails.className = 'ai-analysis-accordion';
+
+      const summary = document.createElement('summary');
+      summary.textContent = t('readAiAnalysis');
+
+      const body = document.createElement('div');
+      body.className = 'ai-analysis-body';
+      appendFormattedAnswer(body, answerText);
+
+      analysisDetails.append(summary, body);
+      wrap.appendChild(analysisDetails);
+    }
+  } else if (answerText) {
+    // İstisna: Hiç görsel ürün kartı yoksa metin yanıtı varsayılan AÇIK gösterilir
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble';
+    appendFormattedAnswer(bubble, answerText);
+    wrap.appendChild(bubble);
   }
 
-  // Kataloğa Uygula + Sorgu Analizi (SQL + pgvector)
+  // 5. Kataloğa Uygula + Sorgu Analizi (SQL + pgvector)
   if (data.extractedFilters) {
     const actionsWrap = document.createElement('div');
     actionsWrap.className = 'assistant-filter-actions';
@@ -1775,7 +2692,7 @@ function appendAssistantResponse(data) {
       const applyBtn = document.createElement('button');
       applyBtn.type = 'button';
       applyBtn.className = 'btn btn-sm btn-brand-soft apply-filters-btn';
-      applyBtn.textContent = 'Bu Filtreleri Kataloğa Uygula';
+      applyBtn.textContent = t('applyFiltersBtn');
       applyBtn.addEventListener('click', () => applyExtractedFiltersToCatalog(data.extractedFilters));
       actionsWrap.appendChild(applyBtn);
     }
@@ -1784,7 +2701,7 @@ function appendAssistantResponse(data) {
     details.className = 'extracted-filters-box';
 
     const summary = document.createElement('summary');
-    summary.textContent = 'Sorgu Analizi (SQL + pgvector)';
+    summary.textContent = t('queryAnalysisTitle');
 
     const pre = document.createElement('pre');
     pre.textContent = JSON.stringify(compactFilters, null, 2);
@@ -1795,18 +2712,15 @@ function appendAssistantResponse(data) {
   }
 
   els.chatMessages.appendChild(wrap);
-  scrollChatBottom();
+  scrollMessageToTop(wrap);
 }
 
-function appendAssistantError(message) {
+function appendAssistantError(message, retryPrompt = '', retryable = true) {
   const wrap = document.createElement('div');
-  wrap.className = 'chat-msg error';
-  const bubble = document.createElement('div');
-  bubble.className = 'chat-bubble';
-  bubble.textContent = `AI Asistan Hatası: ${message}`;
-  wrap.appendChild(bubble);
+  wrap.className = 'chat-msg assistant';
+  wrap.appendChild(buildNoticeCard(message || t('defaultNetworkError'), retryPrompt, retryable));
   els.chatMessages.appendChild(wrap);
-  scrollChatBottom();
+  scrollMessageToTop(wrap);
 }
 
 async function sendAssistantPrompt(rawMessage) {
@@ -1830,20 +2744,23 @@ async function sendAssistantPrompt(rawMessage) {
       method: 'POST',
       body: JSON.stringify({
         message,
+        lang: state.lang,
         history: state.chatHistory.slice(-6),
       }),
     });
 
     loader.remove();
     if (activeRagLoader === loader) activeRagLoader = null;
-    appendAssistantResponse(data);
+    appendAssistantResponse(data, message);
 
     state.chatHistory.push({ role: 'user', content: message });
-    state.chatHistory.push({ role: 'assistant', content: data.answer });
+    if (data.answer) {
+      state.chatHistory.push({ role: 'assistant', content: data.answer });
+    }
   } catch (err) {
     loader.remove();
     if (activeRagLoader === loader) activeRagLoader = null;
-    appendAssistantError(err.message);
+    appendAssistantError(err.message, message, err.retryable !== false);
   } finally {
     state.chatBusy = false;
     els.chatSendBtn.disabled = false;
@@ -1889,15 +2806,15 @@ async function openAiSettingsModal() {
 
     els.geminiApiKey.value = '';
     els.geminiKeyStatus.textContent = cfg.gemini.hasApiKey
-      ? `(Kayıtlı: ${cfg.gemini.apiKeyMasked})`
-      : '(Tanımlı değil)';
+      ? t('keySaved', cfg.gemini.apiKeyMasked)
+      : t('keyNotSet');
     els.geminiLlmModel.value = cfg.gemini.llmModel || '';
     els.geminiEmbedModel.value = cfg.gemini.embedModel || '';
 
     els.openaiApiKey.value = '';
     els.openaiKeyStatus.textContent = cfg.openai.hasApiKey
-      ? `(Kayıtlı: ${cfg.openai.apiKeyMasked})`
-      : '(Tanımlı değil)';
+      ? t('keySaved', cfg.openai.apiKeyMasked)
+      : t('keyNotSet');
     els.openaiBaseUrl.value = cfg.openai.baseUrl || '';
     els.openaiLlmModel.value = cfg.openai.llmModel || '';
     els.openaiEmbedModel.value = cfg.openai.embedModel || '';
@@ -1905,7 +2822,7 @@ async function openAiSettingsModal() {
     syncThemeRadios();
     els.aiSettingsDialog.showModal();
   } catch (err) {
-    showSystemBanner(`Model ayarları alınamadı: ${err.message}`, true);
+    showSystemBanner(t('settingsLoadError', err.message), true);
   }
 }
 
@@ -1939,12 +2856,8 @@ async function saveAiSettings(event) {
       body: JSON.stringify(payload),
     });
     state.aiConfig = res.config;
-    renderAiStatus(res.config);
-    showFeedback(
-      els.aiSettingsFeedback,
-      `Motor "${res.config.provider.toUpperCase()}" olarak güncellendi. Farklı bir embedding sağlayıcısına geçtiyseniz "Vektörleri Yeniden Oluştur" butonuna basmanız önerilir.`,
-      'success'
-    );
+    renderAiStatus(res.config, state.dbHealth);
+    showFeedback(els.aiSettingsFeedback, t('settingsSaved', res.config.provider.toUpperCase()), 'success');
     return true;
   } catch (err) {
     showFeedback(els.aiSettingsFeedback, err.message, 'error');
@@ -1957,16 +2870,12 @@ async function testAiConnection() {
   if (!saved) return;
 
   els.testAiBtn.disabled = true;
-  showFeedback(els.aiSettingsFeedback, 'Embedding ve dil modeli bağlantısı test ediliyor...', '');
+  showFeedback(els.aiSettingsFeedback, t('testingConnection'), '');
   try {
-    const report = await apiJson('/api/ai/test', { method: 'POST' });
-    showFeedback(
-      els.aiSettingsFeedback,
-      `Bağlantı başarılı! Sağlayıcı: ${report.provider.toUpperCase()} | Model: ${report.llmModel} | Embedding: ${report.embedModel} (${report.embeddingDimension} boyut) · ${report.latencyMs} ms`,
-      'success'
-    );
+    const report = await apiJson(`/api/ai/test?lang=${state.lang}`, { method: 'POST' });
+    showFeedback(els.aiSettingsFeedback, t('testSuccess', report), 'success');
   } catch (err) {
-    showFeedback(els.aiSettingsFeedback, `Bağlantı testi başarısız: ${err.message}`, 'error');
+    showFeedback(els.aiSettingsFeedback, t('testFailed', err.message), 'error');
   } finally {
     els.testAiBtn.disabled = false;
   }
@@ -1976,18 +2885,16 @@ async function triggerReindex(missingOnly = false) {
   els.reindexEmbeddingsBtn.disabled = true;
   if (els.aiSettingsDialog.open) {
     await saveAiSettings();
-    showFeedback(
-      els.aiSettingsFeedback,
-      'Ürün vektörleri aktif sağlayıcıyla yeniden oluşturuluyor, lütfen bekleyin...',
-      ''
-    );
+    showFeedback(els.aiSettingsFeedback, t('reindexingMsg'), '');
   } else {
-    showSystemBanner('Ürün vektörleri oluşturuluyor...', false);
+    showSystemBanner(t('reindexingBanner'), false);
   }
 
   try {
-    const res = await apiJson(`/api/products/reindex?missingOnly=${missingOnly}`, { method: 'POST' });
-    const msg = `${res.updated}/${res.totalProcessed} ürünün 768 boyutlu vektörü güncellendi (${res.provider.toUpperCase()} / ${res.embedModel}).`;
+    const res = await apiJson(`/api/products/reindex?missingOnly=${missingOnly}&lang=${state.lang}`, {
+      method: 'POST',
+    });
+    const msg = t('reindexDone', res);
     if (els.aiSettingsDialog.open) {
       showFeedback(els.aiSettingsFeedback, msg, 'success');
     } else {
@@ -1996,9 +2903,9 @@ async function triggerReindex(missingOnly = false) {
     await loadHealthAndAi();
   } catch (err) {
     if (els.aiSettingsDialog.open) {
-      showFeedback(els.aiSettingsFeedback, `Vektör güncelleme hatası: ${err.message}`, 'error');
+      showFeedback(els.aiSettingsFeedback, t('reindexFailed', err.message), 'error');
     } else {
-      showSystemBanner(`Vektör güncelleme hatası: ${err.message}`, true);
+      showSystemBanner(t('reindexFailed', err.message), true);
     }
   } finally {
     els.reindexEmbeddingsBtn.disabled = false;
@@ -2025,6 +2932,7 @@ async function handleAddProductSubmit(event) {
 
   const formData = new FormData(els.addProductForm);
   const payload = {
+    lang: state.lang,
     name: formData.get('name'),
     brand: formData.get('brand'),
     manufacturer: formData.get('manufacturer'),
@@ -2042,7 +2950,7 @@ async function handleAddProductSubmit(event) {
   };
 
   try {
-    const res = await apiJson('/api/products', {
+    const res = await apiJson(`/api/products?lang=${state.lang}`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -2051,11 +2959,7 @@ async function handleAddProductSubmit(event) {
     if (res.embeddingWarning) {
       showFeedback(els.addProductFeedback, res.embeddingWarning, '');
     } else {
-      showFeedback(
-        els.addProductFeedback,
-        `"${res.product.name}" eklendi ve 768 boyutlu arama vektörü kaydedildi.`,
-        'success'
-      );
+      showFeedback(els.addProductFeedback, t('productAddedSuccess', res.product.name), 'success');
     }
 
     await Promise.all([loadFacets(), loadProducts(), loadHealthAndAi()]);
@@ -2076,7 +2980,16 @@ async function handleAddProductSubmit(event) {
 function bindEvents() {
   const debouncedLoad = debounce(loadProducts, 280);
 
-  // Hero Tanıtım Şeridi (Gizle + AI Asistanı Aç + 3 Canlı Demo Çipi)
+  // EN | TR Dil Değiştirici
+  if (els.langSwitch) {
+    els.langSwitch.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-lang]');
+      if (!btn) return;
+      setLanguage(btn.dataset.lang);
+    });
+  }
+
+  // Hero Tanıtım Şeridi
   if (els.dismissHeroBtn && els.heroStrip) {
     els.dismissHeroBtn.addEventListener('click', () => {
       els.heroStrip.hidden = true;
@@ -2157,9 +3070,9 @@ function bindEvents() {
     const btn = e.target.closest('[data-exclude]');
     if (!btn) return;
     const term = btn.dataset.exclude;
-    const exists = state.excludeIngredients.some((t) => foldTr(t) === foldTr(term));
+    const exists = state.excludeIngredients.some((item) => isSamePresetIngredient(item, term));
     if (exists) {
-      state.excludeIngredients = state.excludeIngredients.filter((t) => foldTr(t) !== foldTr(term));
+      state.excludeIngredients = state.excludeIngredients.filter((item) => !isSamePresetIngredient(item, term));
     } else {
       state.excludeIngredients.push(term);
     }
@@ -2169,7 +3082,7 @@ function bindEvents() {
   const addExcludeTerm = () => {
     const val = els.excludeIngredientInput.value.trim();
     if (!val) return;
-    if (!state.excludeIngredients.some((t) => foldTr(t) === foldTr(val))) {
+    if (!state.excludeIngredients.some((item) => isSamePresetIngredient(item, val))) {
       state.excludeIngredients.push(val);
     }
     els.excludeIngredientInput.value = '';
@@ -2188,7 +3101,7 @@ function bindEvents() {
   const addIncludeTerm = () => {
     const val = els.includeIngredientInput.value.trim();
     if (!val) return;
-    if (!state.includeIngredients.some((t) => foldTr(t) === foldTr(val))) {
+    if (!state.includeIngredients.some((item) => foldTr(item) === foldTr(val))) {
       state.includeIngredients.push(val);
     }
     els.includeIngredientInput.value = '';
@@ -2284,7 +3197,6 @@ function bindEvents() {
     els.assistantBackdrop.addEventListener('click', () => closeAssistant());
   }
 
-  // Bilgi balonu ilk açılışta 4 saniye görünüp kaybolur; sonrasında hover/focus ile açılır
   if (els.assistantCallout) {
     els.assistantCallout.classList.add('is-visible');
     calloutHideTimer = window.setTimeout(() => {
@@ -2325,7 +3237,6 @@ function bindEvents() {
     sendAssistantPrompt(els.chatInput.value);
   });
 
-  // IME-güvenli Enter gönderimi (Shift+Enter yeni satır)
   els.chatInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -2357,6 +3268,7 @@ function bindEvents() {
 }
 
 async function init() {
+  applyLanguageToDom();
   setupDialogs();
   setupThemeToggle();
   bindEvents();

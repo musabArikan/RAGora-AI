@@ -1,69 +1,179 @@
 'use strict';
 
 const { pool, toPgVector } = require('../db/pool');
+const { getOriginEn, translateProductToEnglish } = require('../db/englishCatalog');
+const { inferCategoryKey } = require('../db/seedData');
 const aiProvider = require('./aiProvider');
 
 const ORIGIN_ALIASES = {
+  // Turkey
   turk: 'Türkiye',
   'turk mali': 'Türkiye',
   turkiye: 'Türkiye',
+  turkey: 'Türkiye',
+  turkish: 'Türkiye',
   tr: 'Türkiye',
   yerli: 'Türkiye',
+  // Greece
   yunan: 'Yunanistan',
   'yunan mali': 'Yunanistan',
   yunanistan: 'Yunanistan',
   greece: 'Yunanistan',
+  greek: 'Yunanistan',
   gr: 'Yunanistan',
+  // Italy
   italyan: 'İtalya',
   'italyan mali': 'İtalya',
   italya: 'İtalya',
   italy: 'İtalya',
+  italian: 'İtalya',
   it: 'İtalya',
+  // Germany
   alman: 'Almanya',
   'alman mali': 'Almanya',
   almanya: 'Almanya',
   germany: 'Almanya',
+  german: 'Almanya',
   de: 'Almanya',
+  // Spain
   ispanyol: 'İspanya',
   'ispanyol mali': 'İspanya',
   ispanya: 'İspanya',
   spain: 'İspanya',
+  spanish: 'İspanya',
   es: 'İspanya',
+  // Belgium
   belcika: 'Belçika',
   belcikali: 'Belçika',
   belgium: 'Belçika',
+  belgian: 'Belçika',
   be: 'Belçika',
+  // France
   fransiz: 'Fransa',
   fransa: 'Fransa',
   france: 'Fransa',
+  french: 'Fransa',
   fr: 'Fransa',
+  // Japan
   japon: 'Japonya',
   'japon mali': 'Japonya',
   japonya: 'Japonya',
   japan: 'Japonya',
+  japanese: 'Japonya',
   jp: 'Japonya',
+  // Netherlands
   hollanda: 'Hollanda',
   'hollanda mali': 'Hollanda',
   hollandali: 'Hollanda',
   netherlands: 'Hollanda',
+  'the netherlands': 'Hollanda',
+  holland: 'Hollanda',
   dutch: 'Hollanda',
   nl: 'Hollanda',
+  // United Kingdom
   ingiltere: 'İngiltere',
   ingiliz: 'İngiltere',
   'ingiliz mali': 'İngiltere',
   england: 'İngiltere',
+  english: 'İngiltere',
+  british: 'İngiltere',
+  'united kingdom': 'İngiltere',
   uk: 'İngiltere',
   gb: 'İngiltere',
+  // Switzerland
+  isvicre: 'İsviçre',
+  switzerland: 'İsviçre',
+  swiss: 'İsviçre',
+  ch: 'İsviçre',
 };
 
 const INGREDIENT_SYNONYMS = {
   palm: ['palm', 'palmiye'],
   'palm yagi': ['palm', 'palmiye'],
   'palmiye yagi': ['palm', 'palmiye'],
-  gluten: ['gluten', 'bugday', 'arpa', 'cavdar'],
-  seker: ['seker', 'glikoz', 'fruktoz'],
-  sut: ['sut', 'peynir', 'laktoz'],
+  'palm oil': ['palm', 'palmiye'],
+  gluten: ['gluten', 'bugday', 'wheat', 'arpa', 'barley', 'cavdar', 'rye'],
+  bugday: ['bugday', 'wheat', 'gluten'],
+  wheat: ['bugday', 'wheat', 'gluten'],
+  seker: ['seker', 'sugar', 'glikoz', 'glucose', 'fruktoz', 'fructose'],
+  sugar: ['seker', 'sugar', 'glikoz', 'glucose', 'fruktoz', 'fructose'],
+  glikoz: ['glikoz', 'glucose'],
+  glucose: ['glikoz', 'glucose'],
+  sut: ['sut', 'milk', 'peynir', 'cheese', 'laktoz', 'lactose', 'whey'],
+  milk: ['sut', 'milk', 'peynir', 'cheese', 'laktoz', 'lactose', 'whey'],
+  dairy: ['sut', 'milk', 'peynir', 'cheese', 'laktoz', 'lactose', 'tereyagi', 'butter', 'whey'],
+  lactose: ['sut', 'milk', 'peynir', 'cheese', 'laktoz', 'lactose', 'whey'],
+  soya: ['soya', 'soy'],
+  soy: ['soya', 'soy'],
+  findik: ['findik', 'hazelnut'],
+  hazelnut: ['findik', 'hazelnut'],
+  hazelnuts: ['findik', 'hazelnut'],
+  'yer fistigi': ['yer fistigi', 'peanut'],
+  peanut: ['yer fistigi', 'peanut'],
+  peanuts: ['yer fistigi', 'peanut'],
+  'antep fistigi': ['antep fistigi', 'pistachio'],
+  pistachio: ['antep fistigi', 'pistachio'],
+  pistachios: ['antep fistigi', 'pistachio'],
+  badem: ['badem', 'almond'],
+  almond: ['badem', 'almond'],
+  almonds: ['badem', 'almond'],
+  ceviz: ['ceviz', 'walnut'],
+  walnut: ['ceviz', 'walnut'],
+  walnuts: ['ceviz', 'walnut'],
+  bal: ['bal', 'honey'],
+  honey: ['bal', 'honey'],
+  zeytinyagi: ['zeytinyagi', 'olive oil'],
+  'olive oil': ['zeytinyagi', 'olive oil'],
+  zeytin: ['zeytin', 'olive'],
+  olive: ['zeytin', 'olive'],
+  olives: ['zeytin', 'olive'],
+  kakao: ['kakao', 'cocoa', 'cacao'],
+  cocoa: ['kakao', 'cocoa', 'cacao'],
+  cacao: ['kakao', 'cocoa', 'cacao'],
+  yulaf: ['yulaf', 'oat'],
+  oat: ['yulaf', 'oat'],
+  oats: ['yulaf', 'oat'],
+  hurma: ['hurma', 'date'],
+  date: ['hurma', 'date'],
+  dates: ['hurma', 'date'],
+  incir: ['incir', 'fig'],
+  fig: ['incir', 'fig'],
+  figs: ['incir', 'fig'],
+  kayisi: ['kayisi', 'apricot'],
+  apricot: ['kayisi', 'apricot'],
+  apricots: ['kayisi', 'apricot'],
+  susam: ['susam', 'sesame'],
+  sesame: ['susam', 'sesame'],
+  tahin: ['tahin', 'tahini'],
+  tahini: ['tahin', 'tahini'],
+  tarcin: ['tarcin', 'cinnamon'],
+  cinnamon: ['tarcin', 'cinnamon'],
+  'hindistan cevizi': ['hindistan cevizi', 'coconut'],
+  coconut: ['hindistan cevizi', 'coconut'],
+  karabugday: ['karabugday', 'buckwheat'],
+  buckwheat: ['karabugday', 'buckwheat'],
+  nohut: ['nohut', 'chickpea'],
+  chickpea: ['nohut', 'chickpea'],
+  chickpeas: ['nohut', 'chickpea'],
+  mercimek: ['mercimek', 'lentil'],
+  lentil: ['mercimek', 'lentil'],
+  lentils: ['mercimek', 'lentil'],
+  kinoa: ['kinoa', 'quinoa'],
+  quinoa: ['kinoa', 'quinoa'],
+  kahve: ['kahve', 'coffee'],
+  coffee: ['kahve', 'coffee'],
+  cay: ['cay', 'tea'],
+  tea: ['cay', 'tea'],
+  nar: ['nar', 'pomegranate'],
+  pomegranate: ['nar', 'pomegranate'],
+  propolis: ['propolis'],
+  ari: ['ari', 'bee', 'propolis', 'polen', 'pollen'],
+  bee: ['ari', 'bee', 'propolis', 'polen', 'pollen'],
 };
+
+function normalizeLang(lang) {
+  return String(lang || '').toLowerCase().trim() === 'tr' ? 'tr' : 'en';
+}
 
 /**
  * Türkçe karakterleri locale bağımsız eşleştirme için ASCII küçük harfe indirger.
@@ -89,8 +199,6 @@ function foldTurkish(value) {
 
 /**
  * PostgreSQL tarafında Türkçe karakter bağımsız katlama ifadesi.
- * translate() önce uygulanır; böylece en_US.UTF-8 gibi yerellerde lower('İ') kaynaklı
- * birleşik nokta (U+0307) kayması oluşmaz.
  */
 function sqlFold(columnExpr) {
   return `lower(translate(${columnExpr}, 'İIıŞşĞğÜüÖöÇç', 'iiissgguuoocc'))`;
@@ -165,7 +273,68 @@ function tokenizeQuery(text) {
 }
 
 /**
- * Parametreli (SQL Injection'a kapalı) Hibrit Arama SQL sorgusunu inşa eder.
+ * Veritabanı satırını aktif dile (en|tr) göre yerelleştirir; kanonik DB değerlerini korur.
+ * Henüz İngilizce göçü çalıştırılmamış satırlarda deterministik fallback kullanır.
+ */
+function localizeProduct(row, lang = 'en') {
+  if (!row) return null;
+  const activeLang = normalizeLang(lang);
+  const hasStoredEn =
+    Boolean(row.name_en && String(row.name_en).trim()) &&
+    Array.isArray(row.ingredients_en) &&
+    row.ingredients_en.length > 0;
+
+  let enFields;
+  if (hasStoredEn) {
+    enFields = {
+      name_en: row.name_en,
+      category_en: row.category_en || 'Gourmet Pantry',
+      origin_country_en: row.origin_country_en || getOriginEn(row.origin),
+      ingredients_en: row.ingredients_en,
+      description_en: row.description_en || row.description || '',
+    };
+  } else {
+    const inferredCat = inferCategoryKey(`${row.name || ''} ${row.description || ''}`);
+    const fallbackEn = translateProductToEnglish(row, inferredCat);
+    enFields = {
+      name_en: row.name_en && String(row.name_en).trim() ? row.name_en : fallbackEn.name_en,
+      category_en: row.category_en || fallbackEn.category_en,
+      origin_country_en: row.origin_country_en || fallbackEn.origin_country_en,
+      ingredients_en:
+        Array.isArray(row.ingredients_en) && row.ingredients_en.length > 0
+          ? row.ingredients_en
+          : fallbackEn.ingredients_en,
+      description_en:
+        row.description_en && String(row.description_en).trim()
+          ? row.description_en
+          : fallbackEn.description_en,
+    };
+  }
+
+  const nameTr = row.name;
+  const originTr = row.origin;
+  const ingredientsTr = Array.isArray(row.ingredients) ? row.ingredients : [];
+  const descriptionTr = row.description || '';
+
+  return {
+    ...row,
+    ...enFields,
+    name_tr: nameTr,
+    origin_tr: originTr,
+    origin_value: originTr,
+    ingredients_tr: ingredientsTr,
+    description_tr: descriptionTr,
+    // Aktif dilde görüntülenecek birincil alanlar
+    name: activeLang === 'en' ? enFields.name_en : nameTr,
+    origin: activeLang === 'en' ? enFields.origin_country_en : originTr,
+    ingredients: activeLang === 'en' ? enFields.ingredients_en : ingredientsTr,
+    description: activeLang === 'en' ? enFields.description_en : descriptionTr,
+    category: enFields.category_en,
+  };
+}
+
+/**
+ * Parametreli (SQL Injection'a kapalı) Çift Dilli (TR + EN) Hibrit Arama SQL sorgusunu inşa eder.
  * Test edilebilirlik için saf fonksiyon olarak ayrılmıştır.
  */
 function buildHybridSearchSql(filters = {}, queryVectorSql = null) {
@@ -177,14 +346,20 @@ function buildHybridSearchSql(filters = {}, queryVectorSql = null) {
 
   const whereClauses = [];
 
-  // 1. Menşei / Ülke filtresi (tekil veya çoklu)
+  // 1. Menşei / Ülke filtresi (tekil veya çoklu — hem TR hem EN eşleşir)
   const origins = normalizeStringList(filters.origin)
     .map(normalizeOrigin)
     .filter(Boolean);
   if (origins.length > 0) {
-    const foldedOrigins = origins.map(foldTurkish);
+    const foldedOrigins = [
+      ...new Set(
+        origins.flatMap((o) => [foldTurkish(o), foldTurkish(getOriginEn(o))]).filter(Boolean)
+      ),
+    ];
     const p = addParam(foldedOrigins);
-    whereClauses.push(`${sqlFold('p.origin')} = ANY(${p}::text[])`);
+    whereClauses.push(
+      `(${sqlFold('p.origin')} = ANY(${p}::text[]) OR ${sqlFold("COALESCE(p.origin_country_en, '')")} = ANY(${p}::text[]))`
+    );
   }
 
   // 2. Fiyat aralığı
@@ -249,35 +424,33 @@ function buildHybridSearchSql(filters = {}, queryVectorSql = null) {
     whereClauses.push(`p.created_at <= (${addParam(dateBefore)}::date + INTERVAL '1 day' - INTERVAL '1 second')`);
   }
 
-  // 9. İçermesi gereken malzemeler (pozitif filtre)
-  // Yalnızca ingredients[] dizisinde değil; ürün adı (name) ve açıklamasında (description) da
-  // Türkçe karakter bağımsız ILIKE eşleşmesi aranır (örn. "süt" -> adında "Sütlü" geçen ürünler elenmez).
+  // 9. İçermesi gereken malzemeler (pozitif filtre — hem TR hem EN sütunlarında aranır)
   const includeIngredients = normalizeStringList(filters.include_ingredients);
   for (const term of includeIngredients) {
     const expanded = expandIngredientTerms(term).map((t) => `%${t}%`);
     if (expanded.length > 0) {
       const p = addParam(expanded);
       whereClauses.push(
-        `(EXISTS (SELECT 1 FROM unnest(p.ingredients) AS ing WHERE ${sqlFold('ing')} ILIKE ANY(${p}::text[]))
-          OR ${sqlFold("COALESCE(p.name, '')")} ILIKE ANY(${p}::text[])
-          OR ${sqlFold("COALESCE(p.description, '')")} ILIKE ANY(${p}::text[]))`
+        `(EXISTS (SELECT 1 FROM unnest(p.ingredients || COALESCE(p.ingredients_en, '{}')) AS ing WHERE ${sqlFold('ing')} ILIKE ANY(${p}::text[]))
+          OR ${sqlFold("COALESCE(p.name, '') || ' ' || COALESCE(p.name_en, '')")} ILIKE ANY(${p}::text[])
+          OR ${sqlFold("COALESCE(p.description, '') || ' ' || COALESCE(p.description_en, '')")} ILIKE ANY(${p}::text[]))`
       );
     }
   }
 
-  // 10. İçermeyen malzemeler (negatif filtre — sadece ingredients[] dizisinde kontrol edilir!)
+  // 10. İçermeyen malzemeler (negatif filtre — hem TR hem EN ingredients dizilerinde kontrol edilir)
   const excludeIngredients = normalizeStringList(filters.exclude_ingredients);
   for (const term of excludeIngredients) {
     const expanded = expandIngredientTerms(term).map((t) => `%${t}%`);
     if (expanded.length > 0) {
       const p = addParam(expanded);
       whereClauses.push(
-        `NOT EXISTS (SELECT 1 FROM unnest(p.ingredients) AS ing WHERE ${sqlFold('ing')} LIKE ANY(${p}::text[]))`
+        `NOT EXISTS (SELECT 1 FROM unnest(p.ingredients || COALESCE(p.ingredients_en, '{}')) AS ing WHERE ${sqlFold('ing')} LIKE ANY(${p}::text[]))`
       );
     }
   }
 
-  // 11. Hibrit Metin + Vektör Skorlaması
+  // 11. Hibrit Metin (TR + EN) + Vektör Skorlaması
   const queryText = String(filters.q || filters.semantic_query || '').trim();
   const hasQuery = queryText.length > 0;
 
@@ -295,11 +468,19 @@ function buildHybridSearchSql(filters = {}, queryVectorSql = null) {
     );
     const tokens = tokenizeQuery(queryText);
 
-    const combinedFoldExpr = sqlFold(
-      `COALESCE(p.name, '') || ' ' || COALESCE(p.brand, '') || ' ' || COALESCE(p.manufacturer, '') || ' ' || COALESCE(p.origin, '') || ' ' || COALESCE(p.description, '') || ' ' || COALESCE(array_to_string(p.ingredients, ' '), '') || ' ' || COALESCE(p.barcode, '')`
+    const nameBothFold = sqlFold(`COALESCE(p.name, '') || ' ' || COALESCE(p.name_en, '')`);
+    const originBothFold = sqlFold(`COALESCE(p.origin, '') || ' ' || COALESCE(p.origin_country_en, '')`);
+    const categoryFold = sqlFold(`COALESCE(p.category_en, '')`);
+    const descBothFold = sqlFold(`COALESCE(p.description, '') || ' ' || COALESCE(p.description_en, '')`);
+    const ingBothFold = sqlFold(
+      `COALESCE(array_to_string(p.ingredients, ' '), '') || ' ' || COALESCE(array_to_string(p.ingredients_en, ' '), '')`
     );
 
-    const ftsExpr = `LEAST(1.0, COALESCE(ts_rank_cd(
+    const combinedFoldExpr = sqlFold(
+      `COALESCE(p.name, '') || ' ' || COALESCE(p.name_en, '') || ' ' || COALESCE(p.category_en, '') || ' ' || COALESCE(p.brand, '') || ' ' || COALESCE(p.manufacturer, '') || ' ' || COALESCE(p.origin, '') || ' ' || COALESCE(p.origin_country_en, '') || ' ' || COALESCE(p.description, '') || ' ' || COALESCE(p.description_en, '') || ' ' || COALESCE(array_to_string(p.ingredients, ' '), '') || ' ' || COALESCE(array_to_string(p.ingredients_en, ' '), '') || ' ' || COALESCE(p.barcode, '')`
+    );
+
+    const ftsTrExpr = `LEAST(1.0, COALESCE(ts_rank_cd(
       to_tsvector('turkish',
         COALESCE(p.name, '') || ' ' ||
         COALESCE(p.brand, '') || ' ' ||
@@ -311,14 +492,30 @@ function buildHybridSearchSql(filters = {}, queryVectorSql = null) {
       websearch_to_tsquery('turkish', ${qRawParam})
     ), 0.0) * 2.5)`;
 
+    const ftsEnExpr = `LEAST(1.0, COALESCE(ts_rank_cd(
+      to_tsvector('english',
+        COALESCE(p.name_en, '') || ' ' ||
+        COALESCE(p.category_en, '') || ' ' ||
+        COALESCE(p.brand, '') || ' ' ||
+        COALESCE(p.manufacturer, '') || ' ' ||
+        COALESCE(p.origin_country_en, '') || ' ' ||
+        COALESCE(p.description_en, '') || ' ' ||
+        COALESCE(array_to_string(p.ingredients_en, ' '), '')
+      ),
+      websearch_to_tsquery('english', ${qRawParam})
+    ), 0.0) * 2.5)`;
+
+    const ftsExpr = `GREATEST(${ftsTrExpr}, ${ftsEnExpr})`;
+
     const directLikeExpr = `CASE
       WHEN p.barcode = ${qRawParam} THEN 1.0
       WHEN p.barcode LIKE ${addParam(`${queryText.replace(/[^0-9]/g, '') || '__NO_BARCODE__'}%`)} AND length(${addParam(queryText.replace(/[^0-9]/g, ''))}) >= 3 THEN 0.95
-      WHEN ${sqlFold('p.name')} ${qMatchOp} ${qMatchParam} THEN 0.90
+      WHEN ${nameBothFold} ${qMatchOp} ${qMatchParam} THEN 0.90
       WHEN ${sqlFold('p.brand')} ${qMatchOp} ${qMatchParam} OR ${sqlFold('p.manufacturer')} ${qMatchOp} ${qMatchParam} THEN 0.80
-      WHEN ${sqlFold("array_to_string(p.ingredients, ' ')")} ${qMatchOp} ${qMatchParam} THEN 0.72
-      WHEN ${sqlFold('p.origin')} ${qMatchOp} ${qMatchParam} THEN 0.65
-      WHEN ${sqlFold('p.description')} ${qMatchOp} ${qMatchParam} THEN 0.55
+      WHEN ${categoryFold} ${qMatchOp} ${qMatchParam} THEN 0.78
+      WHEN ${ingBothFold} ${qMatchOp} ${qMatchParam} THEN 0.72
+      WHEN ${originBothFold} ${qMatchOp} ${qMatchParam} THEN 0.65
+      WHEN ${descBothFold} ${qMatchOp} ${qMatchParam} THEN 0.55
       ELSE 0.0
     END`;
 
@@ -346,8 +543,8 @@ function buildHybridSearchSql(filters = {}, queryVectorSql = null) {
       END`;
 
       // Adil hibrit skor:
-      // - keyword_score > 0 ise: 0.40 * keyword_score + 0.60 * vector_score (tam kelime/barkod eşleşmesine öncelik korunur)
-      // - keyword_score = 0 ise (saf anlamsal arama): skoru 0.60 ile ezmeden doğrudan vector_score kullan
+      // - keyword_score > 0 ise: 0.40 * keyword_score + 0.60 * vector_score
+      // - keyword_score = 0 ise (saf anlamsal arama): doğrudan vector_score
       hybridScoreSql = `CASE
         WHEN keyword_score > 0.0 THEN
           GREATEST(
@@ -383,9 +580,8 @@ function buildHybridSearchSql(filters = {}, queryVectorSql = null) {
   const offsetParam = addParam(offset);
 
   // Relevance eşiği:
-  // - Saf anlamsal aramada (keyword_score = 0): mutlak 0.65 alt eşiği ve göreli kesme
-  //   (vector_score >= GREATEST(0.65, top_vector_score - 0.06)) uygula
-  // - Hibrit aramada (keyword_score > 0): kesin eşleşme (keyword_score >= 0.55) yoksa hybrid_score < 0.40 olanları ele
+  // - Saf anlamsal aramada (keyword_score = 0): mutlak 0.65 alt eşiği ve göreli 0.06 kesme
+  // - Hibrit aramada (keyword_score > 0): kesin eşleşme (keyword_score >= 0.55) yoksa hybrid_score < 0.40 ele
   const minHybridScore = parseOptionalNumber(filters.min_hybrid_score) ?? 0.40;
   const minSemanticScore = parseOptionalNumber(filters.min_semantic_score) ?? 0.65;
   const semanticRelativeMargin = parseOptionalNumber(filters.semantic_relative_margin) ?? 0.06;
@@ -409,15 +605,20 @@ function buildHybridSearchSql(filters = {}, queryVectorSql = null) {
       SELECT
         p.id,
         p.name,
+        p.name_en,
+        p.category_en,
         p.brand,
         p.manufacturer,
         p.origin,
+        p.origin_country_en,
         p.barcode,
         p.price::float8 AS price,
         p.weight_grams,
         p.order_count,
         p.ingredients,
+        p.ingredients_en,
         p.description,
+        p.description_en,
         p.image_url,
         p.created_at,
         (p.embedding IS NOT NULL) AS has_embedding,
@@ -436,15 +637,20 @@ function buildHybridSearchSql(filters = {}, queryVectorSql = null) {
     SELECT
       id,
       name,
+      name_en,
+      category_en,
       brand,
       manufacturer,
       origin,
+      origin_country_en,
       barcode,
       price,
       weight_grams,
       order_count,
       ingredients,
+      ingredients_en,
       description,
+      description_en,
       image_url,
       created_at,
       has_embedding,
@@ -471,6 +677,7 @@ function buildHybridSearchSql(filters = {}, queryVectorSql = null) {
  * Hibrit aramayı PostgreSQL + pgvector üzerinde çalıştırır.
  */
 async function hybridSearch(filters = {}) {
+  const lang = normalizeLang(filters.lang);
   const queryText = String(filters.q || filters.semantic_query || '').trim();
   let queryVectorSql = null;
   let searchMode = queryText ? 'hybrid' : 'sql_filter';
@@ -481,9 +688,9 @@ async function hybridSearch(filters = {}) {
       const vec = await aiProvider.generateEmbedding(queryText, { taskType: 'RETRIEVAL_QUERY' });
       queryVectorSql = toPgVector(vec);
     } catch (err) {
-      // Asla sahte vektör üretme: gerçek hatayı bildirip PostgreSQL FTS/ILIKE ile devam et
+      // Asla sahte vektör üretme: kullanıcı dostu uyarı üretip PostgreSQL FTS/ILIKE ile devam et
       searchMode = 'lexical_fallback';
-      embeddingWarning = err.message;
+      embeddingWarning = aiProvider.classifyAiError(err, lang).userMessage;
     }
   }
 
@@ -499,8 +706,6 @@ async function hybridSearch(filters = {}) {
     let result = await pool.query(built.sql, built.params);
     let relevanceFallbackApplied = false;
 
-    // Tüm ürünler alt eşiğin altında kalırsa, kesin SQL filtrelerini koruyarak
-    // en yakın 3 sonucu fallback olarak döndür.
     if (
       result.rows.length === 0 &&
       built.hasQuery &&
@@ -530,9 +735,6 @@ async function hybridSearch(filters = {}) {
   let ingredientFallbackApplied = false;
   const relaxedIncludeIngredients = [];
 
-  // Güvenli Fallback: include_ingredients yüzünden 0 sonuç döndüyse, YALNIZCA bu kısıtı kaldırıp
-  // diğer tüm kesin filtreleri (exclude_ingredients, origin, fiyat, sipariş, barkod, tarih, marka...)
-  // aynen koruyarak hibrit aramayı bir kez daha çalıştır.
   const includeList = normalizeStringList(filters.include_ingredients);
   if (result.rows.length === 0 && includeList.length > 0 && filters.allowIngredientFallback) {
     relaxedIncludeIngredients.push(...includeList);
@@ -540,14 +742,13 @@ async function hybridSearch(filters = {}) {
     ingredientFallbackApplied = true;
   }
 
-  const products = result.rows.map(({ total_count, ...row }) => row);
+  const products = result.rows.map(({ total_count, ...row }) => localizeProduct(row, lang));
   let total = relevanceFallbackApplied
     ? products.length
     : result.rows.length > 0
       ? result.rows[0].total_count
       : 0;
 
-  // İstenen sayfa toplam sayfa sayısını aştıysa (offset >= total), gerçek toplamı koru
   if (total === 0 && requestedOffset > 0) {
     const probeBuilt = buildHybridSearchSql(
       { ...filters, page: 1, limit: 1, offset: 0 },
@@ -567,6 +768,7 @@ async function hybridSearch(filters = {}) {
     page,
     limit: requestedLimit,
     totalPages,
+    lang,
     searchMode,
     embeddingWarning,
     ingredientFallbackApplied,
@@ -576,12 +778,13 @@ async function hybridSearch(filters = {}) {
 }
 
 /**
- * Sol filtre paneli için PostgreSQL'den canlı faset verilerini toplar.
+ * Sol filtre paneli için PostgreSQL'den canlı faset verilerini (EN/TR etiketli) toplar.
  */
-async function getCatalogFacets() {
+async function getCatalogFacets(lang = 'en') {
+  const activeLang = normalizeLang(lang);
   const [originsRes, brandsRes, rangeRes, ingredientsRes] = await Promise.all([
     pool.query(`
-      SELECT origin, COUNT(*)::int AS count
+      SELECT origin, MAX(origin_country_en) AS origin_country_en, COUNT(*)::int AS count
       FROM products
       GROUP BY origin
       ORDER BY count DESC, origin ASC
@@ -602,131 +805,227 @@ async function getCatalogFacets() {
         COUNT(*)::int AS total_products
       FROM products
     `),
-    pool.query(`
-      SELECT ing AS ingredient, COUNT(*)::int AS count
-      FROM products, unnest(ingredients) AS ing
-      GROUP BY ing
-      ORDER BY count DESC, ing ASC
-      LIMIT 16
-    `),
+    pool.query(
+      activeLang === 'en'
+        ? `
+          SELECT ing AS ingredient, COUNT(*)::int AS count
+          FROM products,
+               unnest(CASE WHEN cardinality(ingredients_en) > 0 THEN ingredients_en ELSE ingredients END) AS ing
+          GROUP BY ing
+          ORDER BY count DESC, ing ASC
+          LIMIT 16
+        `
+        : `
+          SELECT ing AS ingredient, COUNT(*)::int AS count
+          FROM products, unnest(ingredients) AS ing
+          GROUP BY ing
+          ORDER BY count DESC, ing ASC
+          LIMIT 16
+        `
+    ),
   ]);
 
+  const origins = originsRes.rows.map((row) => ({
+    origin: row.origin,
+    value: row.origin,
+    label: activeLang === 'en' ? (row.origin_country_en || getOriginEn(row.origin)) : row.origin,
+    count: row.count,
+  }));
+
   return {
-    origins: originsRes.rows,
+    lang: activeLang,
+    origins,
     brands: brandsRes.rows,
     ranges: rangeRes.rows[0],
     topIngredients: ingredientsRes.rows,
   };
 }
 
-async function getProductById(id) {
+async function getProductById(id, lang = 'en') {
   const numId = Number(id);
   if (!Number.isInteger(numId) || numId <= 0) return null;
 
   const res = await pool.query(
-    `SELECT id, name, brand, manufacturer, origin, barcode, price::float8 AS price,
-            weight_grams, order_count, ingredients, description, image_url, created_at,
+    `SELECT id, name, name_en, category_en, brand, manufacturer, origin, origin_country_en,
+            barcode, price::float8 AS price, weight_grams, order_count,
+            ingredients, ingredients_en, description, description_en, image_url, created_at,
             (embedding IS NOT NULL) AS has_embedding
      FROM products
      WHERE id = $1`,
     [numId]
   );
-  return res.rows[0] || null;
+  return localizeProduct(res.rows[0] || null, lang);
 }
 
 /**
- * Yeni ürün ekler ve aktif AI sağlayıcıyla gerçek 768 boyutlu vektörünü kaydeder.
+ * Yeni ürün ekler (EN ve TR modlarını eksiksiz destekler) ve 768-D vektörünü kaydeder.
  */
-async function createProduct(payload) {
-  const name = String(payload.name || '').trim();
+async function createProduct(payload, lang = 'en') {
+  const activeLang = normalizeLang(lang);
+  const isTr = activeLang === 'tr';
+
+  const rawName = String(payload.name || payload.name_en || '').trim();
   const brand = String(payload.brand || '').trim();
   const manufacturer = String(payload.manufacturer || '').trim();
-  const origin = normalizeOrigin(payload.origin) || '';
+  const origin = normalizeOrigin(payload.origin || payload.origin_country_en) || '';
   const barcode = String(payload.barcode || '').replace(/[^0-9]/g, '');
   const price = parseOptionalNumber(payload.price);
   const weightGrams = parseOptionalNumber(payload.weight_grams);
   const orderCount = parseOptionalNumber(payload.order_count) ?? 0;
-  const ingredients = normalizeStringList(payload.ingredients);
-  const description = String(payload.description || '').trim();
-  const imageUrl = typeof payload.image_url === 'string' && payload.image_url.trim()
-    ? payload.image_url.trim()
-    : null;
+  const rawIngredients = normalizeStringList(payload.ingredients || payload.ingredients_en);
+  const rawDescription = String(payload.description || payload.description_en || '').trim();
+  const imageUrl =
+    typeof payload.image_url === 'string' && payload.image_url.trim()
+      ? payload.image_url.trim()
+      : null;
 
-  if (!name || !brand || !manufacturer || !origin) {
-    throw new Error('Ürün adı, marka, üretici firma ve menşei alanları zorunludur.');
+  if (!rawName || !brand || !manufacturer || !origin) {
+    throw new Error(
+      isTr
+        ? 'Ürün adı, marka, üretici firma ve menşei alanları zorunludur.'
+        : 'Product name, brand, manufacturer, and origin are required.'
+    );
   }
   if (!/^\d{13}$/.test(barcode)) {
-    throw new Error('Barkod numarası tam olarak 13 haneli rakam olmalıdır.');
+    throw new Error(
+      isTr
+        ? 'Barkod numarası tam olarak 13 haneli rakam olmalıdır.'
+        : 'Barcode must be exactly 13 digits.'
+    );
   }
   if (price === null || price < 0) {
-    throw new Error('Geçerli bir fiyat (TL) giriniz.');
+    throw new Error(isTr ? 'Geçerli bir fiyat (TL) giriniz.' : 'Please enter a valid price (TL).');
   }
   if (weightGrams === null || weightGrams <= 0) {
-    throw new Error('Geçerli bir ağırlık (gram) giriniz.');
+    throw new Error(
+      isTr ? 'Geçerli bir ağırlık (gram) giriniz.' : 'Please enter a valid weight in grams.'
+    );
   }
   if (orderCount < 0) {
-    throw new Error('Sipariş adedi negatif olamaz.');
+    throw new Error(isTr ? 'Sipariş adedi negatif olamaz.' : 'Order count cannot be negative.');
   }
+
+  // Boş bırakılan dil sütunlarını otomatik doldur
+  const inferredCat = inferCategoryKey(`${rawName} ${rawDescription}`);
+  const translatedEn = translateProductToEnglish(
+    {
+      name: rawName,
+      origin,
+      ingredients: rawIngredients,
+      description: rawDescription,
+      barcode,
+    },
+    inferredCat
+  );
+
+  const nameTr = String(payload.name || rawName).trim();
+  const nameEn =
+    typeof payload.name_en === 'string' && payload.name_en.trim()
+      ? payload.name_en.trim()
+      : activeLang === 'en'
+        ? rawName
+        : translatedEn.name_en;
+
+  const originCountryEn =
+    typeof payload.origin_country_en === 'string' && payload.origin_country_en.trim()
+      ? payload.origin_country_en.trim()
+      : getOriginEn(origin);
+
+  const categoryEn =
+    typeof payload.category_en === 'string' && payload.category_en.trim()
+      ? payload.category_en.trim()
+      : translatedEn.category_en;
+
+  const ingredientsTr = rawIngredients;
+  const ingredientsEn =
+    Array.isArray(payload.ingredients_en) && payload.ingredients_en.length > 0
+      ? normalizeStringList(payload.ingredients_en)
+      : activeLang === 'en'
+        ? rawIngredients
+        : translatedEn.ingredients_en;
+
+  const descriptionTr = rawDescription;
+  const descriptionEn =
+    typeof payload.description_en === 'string' && payload.description_en.trim()
+      ? payload.description_en.trim()
+      : activeLang === 'en'
+        ? rawDescription
+        : translatedEn.description_en;
 
   let embeddingSql = null;
   let embeddingWarning = null;
   try {
     const embedText = aiProvider.buildProductEmbeddingText({
-      name,
+      name: nameTr,
       brand,
       manufacturer,
       origin,
-      ingredients,
-      description,
+      ingredients: ingredientsTr,
+      description: descriptionTr,
     });
     const vector = await aiProvider.generateEmbedding(embedText, { taskType: 'RETRIEVAL_DOCUMENT' });
     embeddingSql = toPgVector(vector);
   } catch (err) {
-    embeddingWarning = `Ürün veritabanına kaydedildi ancak embedding oluşturulamadı: ${err.message}`;
+    const friendly = aiProvider.classifyAiError(err, activeLang).userMessage;
+    embeddingWarning = isTr
+      ? `Ürün veritabanına kaydedildi ancak embedding oluşturulamadı: ${friendly}`
+      : `Product was saved to the database, but embedding generation failed: ${friendly}`;
   }
 
   try {
     const res = await pool.query(
       `INSERT INTO products
-         (name, brand, manufacturer, origin, barcode, price, weight_grams, order_count, ingredients, description, image_url, created_at, embedding)
+         (name, name_en, category_en, brand, manufacturer, origin, origin_country_en, barcode, price, weight_grams, order_count, ingredients, ingredients_en, description, description_en, image_url, created_at, embedding)
        VALUES
-         ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11, NOW(), $12::vector)
-       RETURNING id, name, brand, manufacturer, origin, barcode, price::float8 AS price,
-                 weight_grams, order_count, ingredients, description, image_url, created_at,
+         ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::text[], $13::text[], $14, $15, $16, NOW(), $17::vector)
+       RETURNING id, name, name_en, category_en, brand, manufacturer, origin, origin_country_en,
+                 barcode, price::float8 AS price, weight_grams, order_count,
+                 ingredients, ingredients_en, description, description_en, image_url, created_at,
                  (embedding IS NOT NULL) AS has_embedding`,
       [
-        name,
+        nameTr,
+        nameEn,
+        categoryEn,
         brand,
         manufacturer,
         origin,
+        originCountryEn,
         barcode,
         price,
         Math.round(weightGrams),
         Math.round(orderCount),
-        ingredients,
-        description,
+        ingredientsTr,
+        ingredientsEn,
+        descriptionTr,
+        descriptionEn,
         imageUrl,
         embeddingSql,
       ]
     );
 
     return {
-      product: res.rows[0],
+      product: localizeProduct(res.rows[0], activeLang),
       embeddingWarning,
     };
   } catch (err) {
     if (err.code === '23505') {
-      throw new Error(`Bu barkod (${barcode}) zaten başka bir üründe kayıtlı.`);
+      throw new Error(
+        isTr
+          ? `Bu barkod (${barcode}) zaten başka bir üründe kayıtlı.`
+          : `Barcode (${barcode}) is already registered to another product.`
+      );
     }
     throw err;
   }
 }
 
 module.exports = {
+  normalizeLang,
   foldTurkish,
   escapeRegex,
   buildWordStartPattern,
   normalizeOrigin,
+  localizeProduct,
   buildHybridSearchSql,
   hybridSearch,
   getCatalogFacets,

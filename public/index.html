@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light">
   <script>
-    // Varsayılan tema AÇIK TEMA; yalnızca kullanıcı açıkça koyu/sistem seçtiyse uygulanır.
+    // Default theme is Light Mode; only apply dark/system if explicitly saved.
     try {
       const savedScheme = localStorage.getItem('color-scheme');
       const meta = document.querySelector('meta[name="color-scheme"]');
@@ -15,9 +15,13 @@
       } else if (savedScheme === 'system') {
         meta.content = 'light dark';
       }
+      const savedLang = localStorage.getItem('ragora-lang');
+      if (savedLang === 'tr') {
+        document.documentElement.lang = 'tr';
+      }
     } catch { }
   </script>
-  <title>RAGora — Hibrit Arama &amp; RAG Katalog</title>
+  <title>RAGora — Hybrid Search &amp; RAG Catalog</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,12 +30,12 @@
 </head>
 
 <body>
-  <!-- Sade Üst Navigasyon Çubuğu (64px Sticky) -->
+  <!-- Clean Sticky Top Navigation Bar (64px) -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-group">
-        <button type="button" id="mobileFilterToggle" class="icon-btn mobile-only" aria-label="Filtreleri Aç/Kapat"
-          aria-expanded="false">
+        <button type="button" id="mobileFilterToggle" class="icon-btn mobile-only" aria-label="Toggle Filters"
+          data-i18n-aria="toggleFilters" aria-expanded="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -40,7 +44,7 @@
           </svg>
         </button>
 
-        <a href="/" class="brand-logo" aria-label="RAGora Ana Sayfa">
+        <a href="/" class="brand-logo" aria-label="RAGora Home" data-i18n-aria="brandHome">
           <svg class="brand-emblem" width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
             <rect width="38" height="38" rx="10" fill="#EA580C"></rect>
             <path d="M14.5 14.2V11.4C14.5 8.97 16.51 7 19 7C21.49 7 23.5 8.97 23.5 11.4V14.2" stroke="#FFFFFF"
@@ -53,12 +57,12 @@
           </svg>
           <span class="brand-text">
             <span class="brand-wordmark"><strong>RAG</strong><span>ora</span></span>
-            <small>Hibrit Arama &amp; RAG Katalog</small>
+            <small data-i18n="brandSubtitle">Hybrid Search &amp; RAG Catalog</small>
           </span>
         </a>
       </div>
 
-      <!-- Tek Satır Hibrit Arama Çubuğu -->
+      <!-- Single-Row Hybrid Search Bar -->
       <form id="searchForm" class="hybrid-search-form" role="search">
         <span class="search-icon" aria-hidden="true">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -68,18 +72,25 @@
           </svg>
         </span>
         <input type="search" id="searchInput" name="q"
-          placeholder="Aradığınız ürün, marka, içindekiler veya barkodu yazınız..."
-          autocomplete="off" aria-label="Katalogda ara">
+          placeholder="Search products, brands, ingredients, or barcodes..."
+          data-i18n-placeholder="searchPlaceholder"
+          autocomplete="off" aria-label="Search catalog" data-i18n-aria="searchAria">
         <button type="button" id="clearSearchBtn" class="search-clear-btn" hidden
-          aria-label="Aramayı temizle">×</button>
-        <button type="submit" class="search-submit-btn">Ara</button>
+          aria-label="Clear search" data-i18n-aria="clearSearch">×</button>
+        <button type="submit" class="search-submit-btn" data-i18n="searchBtn">Search</button>
       </form>
 
-      <!-- Sade Sağ Kontroller -->
+      <!-- Compact Right Controls + Prominent EN | TR Switcher -->
       <div class="topbar-actions">
-        <button type="button" id="openAiSettingsBtn" class="ai-status-btn" title="Model ve Bağlantı Ayarları">
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="Language" data-i18n-aria="languageSwitcher">
+          <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="tr" aria-pressed="false">TR</button>
+        </div>
+
+        <button type="button" id="openAiSettingsBtn" class="ai-status-btn" title="Model & Connection Settings"
+          data-i18n-title="modelSettingsTitle">
           <span class="status-dot" id="aiStatusDot" aria-hidden="true"></span>
-          <span class="btn-label" id="aiStatusLabel">Model Ayarları</span>
+          <span class="btn-label" id="aiStatusLabel" data-i18n="modelSettingsBtn">Model Settings</span>
         </button>
 
         <button type="button" id="openAddProductBtn" class="btn btn-outline">
@@ -88,16 +99,17 @@
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
-          <span class="btn-label">Ürün Ekle</span>
+          <span class="btn-label" data-i18n="addProductBtn">Add Product</span>
         </button>
 
-        <button type="button" id="themeToggleBtn" class="icon-btn theme-toggle-btn" title="Temayı Değiştir">
+        <button type="button" id="themeToggleBtn" class="icon-btn theme-toggle-btn" title="Switch Theme"
+          data-i18n-title="switchTheme">
           <span class="theme-option-dark">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
-            <span class="sr-only">Koyu temaya geç</span>
+            <span class="sr-only" data-i18n="switchToDark">Switch to dark theme</span>
           </span>
           <span class="theme-option-light">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
@@ -112,71 +124,70 @@
               <line x1="4.93" y1="19.07" x2="6.49" y2="17.51"></line>
               <line x1="17.51" y1="6.49" x2="19.07" y2="4.93"></line>
             </svg>
-            <span class="sr-only">Açık temaya geç</span>
+            <span class="sr-only" data-i18n="switchToLight">Switch to light theme</span>
           </span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Aydınlık, Sıcak 2 Sütunlu E-Ticaret Vitrin Tanıtım Barı -->
-  <section class="hero-strip" id="heroStrip" aria-label="RAGora Hibrit Arama ve AI Asistan Vitrini">
+  <!-- Bright 2-Column Gourmet E-Commerce Showcase Banner -->
+  <section class="hero-strip" id="heroStrip" aria-label="RAGora Hybrid Search & AI Assistant Showcase">
     <div class="hero-banner">
-      <button type="button" id="dismissHeroBtn" class="hero-dismiss-btn" title="Gizle"
-        aria-label="Tanıtım şeridini gizle">×</button>
+      <button type="button" id="dismissHeroBtn" class="hero-dismiss-btn" title="Dismiss"
+        data-i18n-title="dismiss" aria-label="Dismiss showcase banner" data-i18n-aria="dismissHeroAria">×</button>
 
       <div class="hero-grid">
-        <!-- Sol Sütun: Etiket, Net Başlık, Kısa Açıklama ve İkonlu Hızlı Deneme Çipleri -->
         <div class="hero-left">
-          <span class="hero-eyebrow">HİBRİT ARAMA &amp; RAG KATALOĞU</span>
-          <h2 class="hero-title">İçeriğe Göre Akıllı Arama Yapın veya AI Asistan'a Sorun</h2>
-          <p class="hero-desc">500 ürünlük gıda kataloğunda doğal dille arama yapın, palm yağı ve alerjenleri anında eleyin.</p>
+          <span class="hero-eyebrow" data-i18n="heroEyebrow">HYBRID SEARCH &amp; RAG CATALOG</span>
+          <h2 class="hero-title" data-i18n="heroTitle">Search Intelligently by Ingredients or Ask the AI Assistant</h2>
+          <p class="hero-desc" data-i18n="heroDesc">Explore 500 gourmet food products with natural-language hybrid search, instant palm oil checks, and allergen filtering.</p>
 
           <div class="hero-try-row">
-            <span class="hero-try-label">Hızlı dene:</span>
+            <span class="hero-try-label" data-i18n="heroTryLabel">Try quickly:</span>
             <div class="hero-demo-chips" id="heroDemoChips">
-              <button type="button" class="hero-demo-chip" data-hero-action="search" data-hero-query="Doğal arı ürünleri">
+              <button type="button" class="hero-demo-chip" data-hero-idx="0" data-hero-action="search"
+                data-hero-query="Natural honey & bee products">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="7"></circle>
                   <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
                 </svg>
-                <span>Doğal arı ürünleri</span>
+                <span data-i18n="heroChip0">Natural honey &amp; bee products</span>
               </button>
-              <button type="button" class="hero-demo-chip" data-hero-action="assistant"
-                data-hero-query="İçinde palm yağı olmayan 200 TL altı ekmeğe sürmelik kahvaltılıklar">
+              <button type="button" class="hero-demo-chip" data-hero-idx="1" data-hero-action="assistant"
+                data-hero-query="Palm oil free breakfast spreads under 200 TL">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
-                <span>Palm yağsız 200 TL altı kahvaltılık</span>
+                <span data-i18n="heroChip1">Palm oil free breakfast under 200 TL</span>
               </button>
-              <button type="button" class="hero-demo-chip" data-hero-action="assistant"
-                data-hero-query="Çölyak hastaları için 150 TL altı glutensiz atıştırmalıklar">
+              <button type="button" class="hero-demo-chip" data-hero-idx="2" data-hero-action="assistant"
+                data-hero-query="Gluten-free snacks under 150 TL for celiac diets">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
-                <span>Çölyak dostu atıştırmalık</span>
+                <span data-i18n="heroChip2">Celiac-friendly gluten-free snacks</span>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Sağ Sütun: 3 Sade Mini Mimari Kutusu + Turuncu CTA -->
         <div class="hero-right">
-          <div class="hero-stats-row" aria-label="Katalog ve Arama Mimarisi">
+          <div class="hero-stats-row" aria-label="Catalog & Search Architecture">
             <div class="hero-stat-box">
-              <strong class="tabular-nums" id="heroProductCount">500 Ürün</strong>
-              <span>16 kategori · 10 ülke</span>
+              <strong class="tabular-nums" id="heroProductCount">500 Products</strong>
+              <span data-i18n="heroStat1Sub">16 categories · 10 countries</span>
             </div>
             <div class="hero-stat-box">
               <strong>pgvector</strong>
-              <span>768-D anlamsal arama</span>
+              <span data-i18n="heroStat2Sub">768-D semantic search</span>
             </div>
             <div class="hero-stat-box">
               <strong>SQL + RAG</strong>
-              <span>Doğrulanmış yanıtlar</span>
+              <span data-i18n="heroStat3Sub">Grounded answers</span>
             </div>
           </div>
 
@@ -185,175 +196,179 @@
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
-            <span>AI Asistanı Aç</span>
+            <span data-i18n="heroOpenAssistant">Open AI Assistant</span>
           </button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Ana Çalışma Alanı (Sol Filtreler + Geniş 3 Sütun Katalog) -->
+  <!-- Main Workspace (Left Filters + Responsive Product Catalog) -->
   <div class="workspace" id="workspace">
-    <!-- Mobil Filtre Arka Planı -->
     <div id="mobileFilterBackdrop" class="drawer-backdrop" hidden></div>
 
-    <!-- Sol Filtre Paneli (264px) -->
-    <aside class="filters-sidebar" id="filtersSidebar" aria-label="Ürün Filtreleri">
+    <!-- Left Filters Sidebar -->
+    <aside class="filters-sidebar" id="filtersSidebar" aria-label="Product Filters" data-i18n-aria="filtersAria">
       <div class="sidebar-header">
         <div class="sidebar-title-wrap">
-          <h2>Filtreler</h2>
+          <h2 data-i18n="filtersTitle">Filters</h2>
           <span class="filter-count-pill" id="activeFilterCount" hidden>0</span>
         </div>
-        <button type="button" id="resetFiltersBtn" class="link-btn">Temizle</button>
+        <button type="button" id="resetFiltersBtn" class="link-btn" data-i18n="resetBtn">Reset</button>
       </div>
 
       <div class="sidebar-scroll">
-        <!-- 1. Hızlı İçerik Filtreleri -->
+        <!-- 1. Quick Ingredient Filters -->
         <section class="filter-group">
-          <h3>Hızlı İçerik Filtreleri</h3>
+          <h3 data-i18n="quickIngredientsTitle">Quick Ingredient Filters</h3>
           <div class="quick-pills" id="excludePresetPills">
-            <button type="button" class="pill-toggle" data-exclude="palm yağı">Palm Yağı İçermesin</button>
-            <button type="button" class="pill-toggle" data-exclude="şeker">Şeker İçermesin</button>
-            <button type="button" class="pill-toggle" data-exclude="gluten">Gluten İçermesin</button>
+            <button type="button" class="pill-toggle" data-exclude="palm oil" data-i18n="presetPalmFree">Palm Oil Free</button>
+            <button type="button" class="pill-toggle" data-exclude="sugar" data-i18n="presetSugarFree">Sugar Free</button>
+            <button type="button" class="pill-toggle" data-exclude="gluten" data-i18n="presetGlutenFree">Gluten Free</button>
           </div>
         </section>
 
-        <!-- 2. Menşei / Üretim Yeri (İlk 6 + Tümünü Göster) -->
+        <!-- 2. Origin / Country -->
         <section class="filter-group">
-          <h3>Menşei / Üretim Yeri</h3>
+          <h3 data-i18n="originTitle">Origin / Country</h3>
           <div id="originFacets" class="checkbox-list">
-            <p class="muted-small">Yükleniyor...</p>
+            <p class="muted-small" data-i18n="loading">Loading...</p>
           </div>
-          <button type="button" id="toggleAllOriginsBtn" class="text-expand-btn" hidden>Tümünü göster</button>
+          <button type="button" id="toggleAllOriginsBtn" class="text-expand-btn" hidden data-i18n="showAll">Show all</button>
         </section>
 
-        <!-- 3. Fiyat Aralığı -->
+        <!-- 3. Price Range -->
         <section class="filter-group">
-          <h3>Fiyat Aralığı (TL)</h3>
+          <h3 data-i18n="priceRangeTitle">Price Range (TL)</h3>
           <div class="range-inputs">
-            <input type="number" id="minPriceInput" min="0" step="1" placeholder="En Az" aria-label="Minimum fiyat">
+            <input type="number" id="minPriceInput" min="0" step="1" placeholder="Min"
+              data-i18n-placeholder="minPlaceholder" aria-label="Minimum price" data-i18n-aria="minPriceAria">
             <span class="range-sep" aria-hidden="true">–</span>
-            <input type="number" id="maxPriceInput" min="0" step="1" placeholder="En Çok" aria-label="Maksimum fiyat">
+            <input type="number" id="maxPriceInput" min="0" step="1" placeholder="Max"
+              data-i18n-placeholder="maxPlaceholder" aria-label="Maximum price" data-i18n-aria="maxPriceAria">
           </div>
           <div class="quick-pills compact">
-            <button type="button" class="pill-preset" data-max-price="150">150 TL altı</button>
-            <button type="button" class="pill-preset" data-max-price="200">200 TL altı</button>
-            <button type="button" class="pill-preset" data-min-price="200">200 TL+</button>
+            <button type="button" class="pill-preset" data-max-price="150" data-i18n="under150">Under 150 TL</button>
+            <button type="button" class="pill-preset" data-max-price="200" data-i18n="under200">Under 200 TL</button>
+            <button type="button" class="pill-preset" data-min-price="200" data-i18n="over200">200 TL+</button>
           </div>
         </section>
 
-        <!-- 4. Sipariş Adedi -->
+        <!-- 4. Minimum Orders -->
         <section class="filter-group">
-          <h3>Minimum Sipariş</h3>
-          <input type="number" id="minOrdersInput" min="0" step="1" placeholder="Örn: 20" aria-label="Minimum sipariş adedi">
+          <h3 data-i18n="minOrdersTitle">Minimum Orders</h3>
+          <input type="number" id="minOrdersInput" min="0" step="1" placeholder="e.g. 20"
+            data-i18n-placeholder="minOrdersPlaceholder" aria-label="Minimum order count" data-i18n-aria="minOrdersAria">
           <div class="quick-pills compact">
-            <button type="button" class="pill-preset" data-min-orders="21">20+ sipariş</button>
+            <button type="button" class="pill-preset" data-min-orders="21" data-i18n="orders20Plus">20+ orders</button>
             <button type="button" class="pill-preset" data-min-orders="50">50+</button>
             <button type="button" class="pill-preset" data-min-orders="100">100+</button>
           </div>
         </section>
 
-        <!-- 5. Detaylı İçerik Ekle / Hariç Tut (Açılır-Kapanır) -->
+        <!-- 5. Include / Exclude Ingredients -->
         <details class="filter-accordion" id="ingredientsAccordion">
-          <summary><span>İçerik Ekle / Hariç Tut</span></summary>
+          <summary><span data-i18n="customIngredientsTitle">Include / Exclude Ingredients</span></summary>
           <div class="accordion-body">
-            <label class="mini-label" for="excludeIngredientInput">İçermesin (Negatif)</label>
+            <label class="mini-label" for="excludeIngredientInput" data-i18n="excludeLabel">Exclude (Negative)</label>
             <div class="inline-add-row">
-              <input type="text" id="excludeIngredientInput" placeholder="Örn: soya, glikoz...">
-              <button type="button" id="addExcludeBtn" class="btn btn-sm btn-subtle">Ekle</button>
+              <input type="text" id="excludeIngredientInput" placeholder="e.g. soy, glucose..."
+                data-i18n-placeholder="excludePlaceholder">
+              <button type="button" id="addExcludeBtn" class="btn btn-sm btn-subtle" data-i18n="addBtn">Add</button>
             </div>
             <div id="activeExcludeTags" class="tag-list"></div>
 
-            <label class="mini-label spaced" for="includeIngredientInput">İçersin (Pozitif)</label>
+            <label class="mini-label spaced" for="includeIngredientInput" data-i18n="includeLabel">Include (Positive)</label>
             <div class="inline-add-row">
-              <input type="text" id="includeIngredientInput" placeholder="Örn: fındık, zeytinyağı...">
-              <button type="button" id="addIncludeBtn" class="btn btn-sm btn-subtle">Ekle</button>
+              <input type="text" id="includeIngredientInput" placeholder="e.g. hazelnut, olive oil..."
+                data-i18n-placeholder="includePlaceholder">
+              <button type="button" id="addIncludeBtn" class="btn btn-sm btn-subtle" data-i18n="addBtn">Add</button>
             </div>
             <div id="activeIncludeTags" class="tag-list"></div>
           </div>
         </details>
 
-        <!-- 6. Ağırlık (Açılır-Kapanır) -->
+        <!-- 6. Weight -->
         <details class="filter-accordion" id="weightAccordion">
-          <summary><span>Ağırlık (Gram)</span></summary>
+          <summary><span data-i18n="weightTitle">Weight (Grams)</span></summary>
           <div class="accordion-body">
             <div class="range-inputs">
-              <input type="number" id="minWeightInput" min="0" step="10" placeholder="Min g" aria-label="Minimum ağırlık">
+              <input type="number" id="minWeightInput" min="0" step="10" placeholder="Min g"
+                data-i18n-placeholder="minWeightPlaceholder" aria-label="Minimum weight" data-i18n-aria="minWeightAria">
               <span class="range-sep" aria-hidden="true">–</span>
-              <input type="number" id="maxWeightInput" min="0" step="10" placeholder="Max g" aria-label="Maksimum ağırlık">
+              <input type="number" id="maxWeightInput" min="0" step="10" placeholder="Max g"
+                data-i18n-placeholder="maxWeightPlaceholder" aria-label="Maximum weight" data-i18n-aria="maxWeightAria">
             </div>
           </div>
         </details>
 
-        <!-- 7. Eklenme Tarihi (Açılır-Kapanır) -->
+        <!-- 7. Date Added -->
         <details class="filter-accordion" id="dateAccordion">
-          <summary><span>Eklenme Tarihi</span></summary>
+          <summary><span data-i18n="dateAddedTitle">Date Added</span></summary>
           <div class="accordion-body">
-            <input type="date" id="dateAfterInput" aria-label="Başlangıç eklenme tarihi">
+            <input type="date" id="dateAfterInput" aria-label="Added after date" data-i18n-aria="dateAfterAria">
             <div class="quick-pills compact">
-              <button type="button" class="pill-preset" data-days-ago="7">Son 7 Gün</button>
-              <button type="button" class="pill-preset" data-days-ago="30">Son 1 Ay</button>
-              <button type="button" class="pill-preset" data-days-ago="90">Son 3 Ay</button>
+              <button type="button" class="pill-preset" data-days-ago="7" data-i18n="last7Days">Last 7 Days</button>
+              <button type="button" class="pill-preset" data-days-ago="30" data-i18n="last30Days">Last 30 Days</button>
+              <button type="button" class="pill-preset" data-days-ago="90" data-i18n="last90Days">Last 3 Months</button>
             </div>
           </div>
         </details>
 
-        <!-- 8. Marka, Üretici & Barkod (Açılır-Kapanır) -->
+        <!-- 8. Brand, Manufacturer & Barcode -->
         <details class="filter-accordion" id="brandAccordion">
-          <summary><span>Marka, Üretici &amp; Barkod</span></summary>
+          <summary><span data-i18n="brandBarcodeTitle">Brand, Manufacturer &amp; Barcode</span></summary>
           <div class="accordion-body">
             <div class="stacked-inputs">
-              <input type="text" id="brandInput" placeholder="Marka (örn: HellenicGrove)" aria-label="Marka">
-              <input type="text" id="manufacturerInput" placeholder="Üretici firma" aria-label="Üretici firma">
-              <input type="text" id="barcodeInput" inputmode="numeric" maxlength="13" placeholder="Barkod (örn: 869...)" aria-label="Barkod">
+              <input type="text" id="brandInput" placeholder="Brand (e.g. HellenicGrove)"
+                data-i18n-placeholder="brandPlaceholder" aria-label="Brand" data-i18n-aria="brandAria">
+              <input type="text" id="manufacturerInput" placeholder="Manufacturer"
+                data-i18n-placeholder="manufacturerPlaceholder" aria-label="Manufacturer" data-i18n-aria="manufacturerAria">
+              <input type="text" id="barcodeInput" inputmode="numeric" maxlength="13" placeholder="Barcode (e.g. 869...)"
+                data-i18n-placeholder="barcodePlaceholder" aria-label="Barcode" data-i18n-aria="barcodeAria">
             </div>
           </div>
         </details>
       </div>
     </aside>
 
-    <!-- Orta Katalog Alanı -->
+    <!-- Main Product Catalog -->
     <main class="catalog-main" id="catalogMain">
-      <!-- Sistem Durumu Bandı -->
       <div id="systemBanner" class="system-banner" hidden role="status"></div>
 
-      <!-- Katalog Üst Çubuğu -->
       <div class="catalog-toolbar">
         <div class="toolbar-left">
-          <h1 id="catalogHeading">Ürün Kataloğu</h1>
-          <span class="result-meta" id="resultMeta">Yükleniyor...</span>
+          <h1 id="catalogHeading" data-i18n="catalogHeading">Product Catalog</h1>
+          <span class="result-meta" id="resultMeta" data-i18n="loading">Loading...</span>
           <span class="mode-badge" id="searchModeBadge" hidden></span>
         </div>
 
         <div class="toolbar-right">
-          <label for="sortSelect" class="sort-label">Sırala</label>
+          <label for="sortSelect" class="sort-label" data-i18n="sortBy">Sort by</label>
           <select id="sortSelect" class="sort-select">
-            <option value="relevance">Önerilen / Hibrit Skor</option>
-            <option value="popular">En Çok Sipariş Edilen</option>
-            <option value="price_asc">En Düşük Fiyat</option>
-            <option value="price_desc">En Yüksek Fiyat</option>
-            <option value="newest">En Yeni Eklenen</option>
-            <option value="weight_desc">Ağırlık (Yüksekten Düşüğe)</option>
+            <option value="relevance" data-i18n="sortRelevance">Recommended / Hybrid Score</option>
+            <option value="popular" data-i18n="sortPopular">Most Ordered</option>
+            <option value="price_asc" data-i18n="sortPriceAsc">Lowest Price</option>
+            <option value="price_desc" data-i18n="sortPriceDesc">Highest Price</option>
+            <option value="newest" data-i18n="sortNewest">Newest Added</option>
+            <option value="weight_desc" data-i18n="sortWeightDesc">Weight (High to Low)</option>
           </select>
         </div>
       </div>
 
-      <!-- Aktif Filtre Etiketleri -->
       <div id="activeFilterChips" class="active-chips-bar" hidden></div>
 
-      <!-- Ürün Kartları Izgarası (Masaüstünde 3 sütun) -->
       <section id="productGrid" class="product-grid" aria-live="polite"></section>
 
-      <!-- Sayfalama Çubuğu -->
-      <nav id="paginationBar" class="pagination-bar" aria-label="Sayfalama" hidden></nav>
+      <nav id="paginationBar" class="pagination-bar" aria-label="Pagination" data-i18n-aria="paginationAria" hidden></nav>
     </main>
   </div>
 
-  <!-- Mobil Popup Arka Planı -->
   <div id="assistantBackdrop" class="drawer-backdrop assistant-backdrop" hidden></div>
 
-  <!-- Sağ Alt Popup Penceresi: AI Asistan -->
-  <aside class="assistant-panel" id="assistantPanel" role="dialog" aria-label="AI Asistan" aria-hidden="true" hidden>
+  <!-- Bottom-Right Popup Window: AI Assistant -->
+  <aside class="assistant-panel" id="assistantPanel" role="dialog" aria-label="AI Assistant"
+    data-i18n-aria="assistantTitle" aria-hidden="true" hidden>
     <div class="assistant-header">
       <div class="assistant-title-row">
         <span class="assistant-avatar" aria-hidden="true">
@@ -381,13 +396,13 @@
           </svg>
         </span>
         <div class="assistant-title-meta">
-          <h2>AI Asistan</h2>
-          <p class="assistant-sub" id="assistantEngineMeta">Hibrit SQL + pgvector</p>
+          <h2 data-i18n="assistantTitle">AI Assistant</h2>
+          <p class="assistant-sub" id="assistantEngineMeta">Hybrid SQL + pgvector</p>
         </div>
       </div>
       <div class="assistant-header-actions">
-        <button type="button" id="clearChatBtn" class="icon-btn popup-icon-btn" title="Sohbeti Temizle"
-          aria-label="Sohbeti Temizle">
+        <button type="button" id="clearChatBtn" class="icon-btn popup-icon-btn" title="Clear chat"
+          data-i18n-title="clearChatTitle" aria-label="Clear chat" data-i18n-aria="clearChatTitle">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="3 6 5 6 21 6"></polyline>
@@ -396,8 +411,8 @@
             <path d="M14 11v6"></path>
           </svg>
         </button>
-        <button type="button" id="closeAssistantBtn" class="icon-btn popup-icon-btn" title="AI Asistanı Kapat"
-          aria-label="AI Asistanı Kapat">
+        <button type="button" id="closeAssistantBtn" class="icon-btn popup-icon-btn" title="Close AI Assistant"
+          data-i18n-title="closeAssistantTitle" aria-label="Close AI Assistant" data-i18n-aria="closeAssistantTitle">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -408,42 +423,22 @@
     </div>
 
     <div id="chatMessages" class="chat-messages" aria-live="polite">
-      <div class="chat-welcome">
-        <p>Merhaba! Doğal dilde sorduğunuz soruları katalogdaki 500 gerçek ürün, içerik ve fiyat verisiyle anında eşleştiriyorum.</p>
-        <div class="prompt-suggestions" id="promptSuggestions">
-          <button type="button" class="suggestion-chip"
-            data-prompt="İçinde palm yağı olmayan 200 TL altı ekmeğe sürmelik kahvaltılıklar">
-            <span class="suggestion-kicker">Kahvaltılık · Palm Yağsız</span>
-            <span class="suggestion-text">200 TL altı ekmeğe sürmelik palm yağsız ürünler</span>
-          </button>
-          <button type="button" class="suggestion-chip"
-            data-prompt="Çölyak hastaları için 150 TL altı glutensiz atıştırmalıklar">
-            <span class="suggestion-kicker">Özel Beslenme · Glutensiz</span>
-            <span class="suggestion-text">Çölyak dostu 150 TL altı glutensiz atıştırmalıklar</span>
-          </button>
-          <button type="button" class="suggestion-chip"
-            data-prompt="20'den fazla sipariş edilmiş Yunan malı ürünler">
-            <span class="suggestion-kicker">Menşei &amp; Popülerlik</span>
-            <span class="suggestion-text">20'den fazla sipariş edilmiş Yunan malı ürünler</span>
-          </button>
-          <button type="button" class="suggestion-chip"
-            data-prompt="Barkodu 8690123456002 olan ürünün üreticisi ve içeriği nedir?">
-            <span class="suggestion-kicker">Barkod Doğrulama</span>
-            <span class="suggestion-text">8690123456002 barkodlu ürünün üreticisi ve içeriği</span>
-          </button>
-        </div>
+      <div class="chat-welcome" id="chatWelcome">
+        <p id="chatWelcomeText" data-i18n="chatWelcome">Hi! Ask me anything in natural language—I match your criteria against 500 verified products, ingredients, and prices in real time.</p>
+        <div class="prompt-suggestions" id="promptSuggestions"></div>
       </div>
     </div>
 
     <form id="chatForm" class="chat-composer">
       <div class="chat-composer-box">
-        <label for="chatInput" class="sr-only">AI Asistana soru sor</label>
+        <label for="chatInput" class="sr-only" data-i18n="chatInputAria">Ask the AI Assistant</label>
         <textarea id="chatInput" rows="1"
-          placeholder="Örn: Palm yağsız 200 TL altı kahvaltılık veya doğal bal öner..."></textarea>
+          placeholder="e.g. Palm oil free breakfast under 200 TL or raw honey..."
+          data-i18n-placeholder="chatPlaceholder"></textarea>
         <div class="chat-composer-footer">
-          <span class="composer-hint">Enter ile gönder · Shift+Enter yeni satır</span>
+          <span class="composer-hint" data-i18n="composerHint">Enter to send · Shift+Enter for new line</span>
           <button type="submit" id="chatSendBtn" class="btn btn-primary chat-send-btn">
-            <span>Gönder</span>
+            <span data-i18n="sendBtn">Send</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="12" y1="19" x2="12" y2="5"></line>
@@ -455,17 +450,17 @@
     </form>
   </aside>
 
-  <!-- Sağ Alt Yüzen Market Çalışanı Robot Maskotlu AI Asistan Başlatıcı -->
+  <!-- Floating Grocery-Robot Mascot Launcher -->
   <div class="assistant-launcher" id="assistantLauncher">
     <div class="assistant-callout" id="assistantCallout">
       <button type="button" id="calloutTriggerBtn" class="callout-trigger-btn">
         <span class="callout-online-dot" aria-hidden="true"></span>
-        <span>AI Asistan · Soru Sor</span>
+        <span data-i18n="calloutLabel">AI Assistant · Ask Now</span>
       </button>
     </div>
 
     <button type="button" id="toggleAssistantBtn" class="assistant-fab" aria-expanded="false"
-      aria-controls="assistantPanel" aria-label="AI Asistanı Aç">
+      aria-controls="assistantPanel" aria-label="Open AI Assistant" data-i18n-aria="openAssistantAria">
       <span class="fab-icon-mascot" aria-hidden="true">
         <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
           <line x1="32" y1="5.5" x2="32" y2="10.5" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round"></line>
@@ -501,18 +496,19 @@
     </button>
   </div>
 
-  <!-- MODAL 1: Model & Bağlantı Ayarları -->
+  <!-- MODAL 1: Model & Connection Settings -->
   <dialog id="aiSettingsDialog" class="app-dialog" closedby="any" aria-labelledby="aiSettingsTitle">
     <div class="dialog-header">
       <div>
-        <h2 id="aiSettingsTitle">Model &amp; Bağlantı Ayarları</h2>
-        <p class="dialog-subtitle">Arama ve AI Asistan motorunu sunucuyu yeniden başlatmadan değiştirebilirsiniz.</p>
+        <h2 id="aiSettingsTitle" data-i18n="aiSettingsTitle">Model &amp; Connection Settings</h2>
+        <p class="dialog-subtitle" data-i18n="aiSettingsSub">Switch the search and AI Assistant engine at runtime without restarting the server.</p>
       </div>
-      <button type="button" class="icon-btn dialog-close-btn" data-close-dialog aria-label="Pencereyi Kapat">×</button>
+      <button type="button" class="icon-btn dialog-close-btn" data-close-dialog aria-label="Close dialog"
+        data-i18n-aria="closeDialog">×</button>
     </div>
 
     <form id="aiSettingsForm" class="dialog-body">
-      <div class="provider-tabs" role="radiogroup" aria-label="Sağlayıcı Seçimi">
+      <div class="provider-tabs" role="radiogroup" aria-label="Provider Selection">
         <label class="provider-card">
           <input type="radio" name="provider" value="ollama" checked>
           <span class="provider-card-content">
@@ -530,192 +526,188 @@
         <label class="provider-card">
           <input type="radio" name="provider" value="openai">
           <span class="provider-card-content">
-            <strong>OpenAI Uyumlu</strong>
+            <strong data-i18n="openaiCompatible">OpenAI Compatible</strong>
             <small>text-embedding-3-small (768)</small>
           </span>
         </label>
       </div>
 
-      <!-- Ollama Alanları -->
       <fieldset class="provider-section" data-provider-panel="ollama">
-        <legend>Ollama (Yerel Sunucu)</legend>
+        <legend data-i18n="ollamaLegend">Ollama (Local Server)</legend>
         <div class="form-grid">
           <label class="field full">
             <span>Ollama Base URL</span>
             <input type="url" id="ollamaBaseUrl" placeholder="http://localhost:11434">
           </label>
           <label class="field">
-            <span>Dil Modeli</span>
+            <span data-i18n="llmModelLabel">Language Model</span>
             <input type="text" id="ollamaLlmModel" placeholder="qwen2.5:3b">
           </label>
           <label class="field">
-            <span>Embedding Modeli (768 boyut)</span>
+            <span data-i18n="embedModelLabel">Embedding Model (768-D)</span>
             <input type="text" id="ollamaEmbedModel" placeholder="nomic-embed-text">
           </label>
         </div>
       </fieldset>
 
-      <!-- Gemini Alanları -->
       <fieldset class="provider-section" data-provider-panel="gemini" hidden>
         <legend>Google Gemini REST API</legend>
         <div class="form-grid">
           <label class="field full">
             <span>GEMINI_API_KEY <small id="geminiKeyStatus" class="key-status"></small></span>
             <input type="password" id="geminiApiKey" autocomplete="off"
-              placeholder="Yeni API anahtarı girin (boş bırakılırsa mevcut korunur)">
+              placeholder="Enter new API key (leave blank to keep existing)"
+              data-i18n-placeholder="apiKeyPlaceholder">
           </label>
           <label class="field">
-            <span>Dil Modeli (Interactions API)</span>
+            <span data-i18n="geminiLlmLabel">Language Model (Interactions API)</span>
             <input type="text" id="geminiLlmModel" placeholder="gemini-3.5-flash-lite">
           </label>
           <label class="field">
-            <span>Embedding Modeli (768 boyut)</span>
+            <span data-i18n="embedModelLabel">Embedding Model (768-D)</span>
             <input type="text" id="geminiEmbedModel" placeholder="gemini-embedding-001">
           </label>
         </div>
-        <p class="field-note">Bilgi: 768 boyutlu çıktı veren güncel gemini-embedding-001 modeli RETRIEVAL_DOCUMENT / RETRIEVAL_QUERY görev türleriyle kullanılır.</p>
+        <p class="field-note" data-i18n="geminiNote">Note: gemini-embedding-001 outputs 768-D vectors with RETRIEVAL_DOCUMENT / RETRIEVAL_QUERY task types.</p>
       </fieldset>
 
-      <!-- OpenAI Alanları -->
       <fieldset class="provider-section" data-provider-panel="openai" hidden>
-        <legend>OpenAI Uyumlu REST API</legend>
+        <legend data-i18n="openaiLegend">OpenAI Compatible REST API</legend>
         <div class="form-grid">
           <label class="field full">
             <span>OPENAI_API_KEY <small id="openaiKeyStatus" class="key-status"></small></span>
             <input type="password" id="openaiApiKey" autocomplete="off"
-              placeholder="sk-... (boş bırakılırsa mevcut korunur)">
+              placeholder="sk-... (leave blank to keep existing)"
+              data-i18n-placeholder="openaiKeyPlaceholder">
           </label>
           <label class="field full">
             <span>Base URL</span>
             <input type="url" id="openaiBaseUrl" placeholder="https://api.openai.com/v1">
           </label>
           <label class="field">
-            <span>Dil Modeli</span>
+            <span data-i18n="llmModelLabel">Language Model</span>
             <input type="text" id="openaiLlmModel" placeholder="gpt-4o-mini">
           </label>
           <label class="field">
-            <span>Embedding Modeli (768 boyut)</span>
+            <span data-i18n="embedModelLabel">Embedding Model (768-D)</span>
             <input type="text" id="openaiEmbedModel" placeholder="text-embedding-3-small">
           </label>
         </div>
       </fieldset>
 
-      <!-- Tema Tercihi -->
       <fieldset class="provider-section">
-        <legend>Görünüm Teması</legend>
-        <div class="theme-radio-row" role="radiogroup" aria-label="Renk teması">
-          <label class="radio-chip"><input type="radio" name="themeScheme" value="system"><span>Sistem</span></label>
-          <label class="radio-chip"><input type="radio" name="themeScheme" value="light" checked><span>Açık</span></label>
-          <label class="radio-chip"><input type="radio" name="themeScheme" value="dark"><span>Koyu</span></label>
+        <legend data-i18n="appearanceTheme">Appearance Theme</legend>
+        <div class="theme-radio-row" role="radiogroup" aria-label="Color theme">
+          <label class="radio-chip"><input type="radio" name="themeScheme" value="system"><span data-i18n="themeSystem">System</span></label>
+          <label class="radio-chip"><input type="radio" name="themeScheme" value="light" checked><span data-i18n="themeLight">Light</span></label>
+          <label class="radio-chip"><input type="radio" name="themeScheme" value="dark"><span data-i18n="themeDark">Dark</span></label>
         </div>
       </fieldset>
 
       <div class="dialog-utility-bar">
-        <button type="button" id="testAiBtn" class="btn btn-outline">Bağlantıyı Test Et</button>
-        <button type="button" id="reindexEmbeddingsBtn" class="btn btn-subtle">Vektörleri Yeniden Oluştur</button>
+        <button type="button" id="testAiBtn" class="btn btn-outline" data-i18n="testConnectionBtn">Test Connection</button>
+        <button type="button" id="reindexEmbeddingsBtn" class="btn btn-subtle" data-i18n="reindexBtn">Rebuild Vectors</button>
       </div>
       <div id="aiSettingsFeedback" class="feedback-box" hidden role="status"></div>
 
       <div class="dialog-footer">
-        <button type="button" class="btn btn-subtle" data-close-dialog>Vazgeç</button>
-        <button type="submit" class="btn btn-primary">Ayarları Kaydet</button>
+        <button type="button" class="btn btn-subtle" data-close-dialog data-i18n="cancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" data-i18n="saveSettingsBtn">Save Settings</button>
       </div>
     </form>
   </dialog>
 
-  <!-- MODAL 2: Yeni Ürün Ekle -->
+  <!-- MODAL 2: Add New Product -->
   <dialog id="addProductDialog" class="app-dialog" closedby="any" aria-labelledby="addProductTitle">
     <div class="dialog-header">
       <div>
-        <h2 id="addProductTitle">Yeni Ürün Ekle</h2>
-        <p class="dialog-subtitle">Ürün PostgreSQL'e kaydedilir ve 768 boyutlu arama vektörü otomatik oluşturulur.</p>
+        <h2 id="addProductTitle" data-i18n="addProductTitle">Add New Product</h2>
+        <p class="dialog-subtitle" data-i18n="addProductSub">Saved to PostgreSQL with an automatic 768-D semantic search vector.</p>
       </div>
-      <button type="button" class="icon-btn dialog-close-btn" data-close-dialog aria-label="Pencereyi Kapat">×</button>
+      <button type="button" class="icon-btn dialog-close-btn" data-close-dialog aria-label="Close dialog"
+        data-i18n-aria="closeDialog">×</button>
     </div>
 
     <form id="addProductForm" class="dialog-body">
       <div class="form-grid">
         <label class="field full">
-          <span>Ürün Adı *</span>
-          <input type="text" name="name" required placeholder="Örn: Organik Kavrulmuş Badem Ezmesi">
+          <span data-i18n="fieldName">Product Name *</span>
+          <input type="text" name="name" required placeholder="e.g. Organic Roasted Almond Butter"
+            data-i18n-placeholder="fieldNamePh">
         </label>
         <label class="field">
-          <span>Marka *</span>
-          <input type="text" name="brand" required placeholder="Örn: EgeDoğa">
+          <span data-i18n="fieldBrand">Brand *</span>
+          <input type="text" name="brand" required placeholder="e.g. EgeDoğa"
+            data-i18n-placeholder="fieldBrandPh">
         </label>
         <label class="field">
-          <span>Üretici Firma *</span>
-          <input type="text" name="manufacturer" required placeholder="Örn: İzmir Doğal Gıda A.Ş.">
+          <span data-i18n="fieldManufacturer">Manufacturer *</span>
+          <input type="text" name="manufacturer" required placeholder="e.g. Aegean Organic Foods Co."
+            data-i18n-placeholder="fieldManufacturerPh">
         </label>
         <label class="field">
-          <span>Menşei / Ülke *</span>
-          <input type="text" name="origin" required list="originDatalist" placeholder="Türkiye">
-          <datalist id="originDatalist">
-            <option value="Türkiye"></option>
-            <option value="Yunanistan"></option>
-            <option value="İtalya"></option>
-            <option value="Almanya"></option>
-            <option value="İspanya"></option>
-            <option value="Belçika"></option>
-            <option value="Fransa"></option>
-            <option value="Japonya"></option>
-            <option value="Hollanda"></option>
-            <option value="İngiltere"></option>
-          </datalist>
+          <span data-i18n="fieldOrigin">Origin / Country *</span>
+          <input type="text" name="origin" required list="originDatalist" placeholder="Turkey"
+            data-i18n-placeholder="fieldOriginPh">
+          <datalist id="originDatalist"></datalist>
         </label>
         <label class="field">
-          <span>Barkod (13 Hane) *</span>
+          <span data-i18n="fieldBarcode">Barcode (13 Digits) *</span>
           <div class="inline-add-row">
             <input type="text" name="barcode" id="newBarcodeInput" required pattern="[0-9]{13}" maxlength="13"
               inputmode="numeric" placeholder="8690123456999">
             <button type="button" id="generateBarcodeBtn" class="btn btn-sm btn-subtle"
-              title="Rastgele 13 haneli barkod üret">Üret</button>
+              title="Generate random 13-digit barcode" data-i18n-title="generateBarcodeTitle"
+              data-i18n="generateBtn">Generate</button>
           </div>
         </label>
         <label class="field">
-          <span>Fiyat (TL) *</span>
+          <span data-i18n="fieldPrice">Price (TL) *</span>
           <input type="number" name="price" required min="0" step="0.01" placeholder="149.90">
         </label>
         <label class="field">
-          <span>Ağırlık (Gram) *</span>
+          <span data-i18n="fieldWeight">Weight (Grams) *</span>
           <input type="number" name="weight_grams" required min="1" step="1" placeholder="300">
         </label>
         <label class="field">
-          <span>Başlangıç Sipariş Adedi</span>
+          <span data-i18n="fieldOrders">Initial Order Count</span>
           <input type="number" name="order_count" min="0" step="1" value="0">
         </label>
         <label class="field full">
-          <span>Görsel URL (İsteğe bağlı)</span>
+          <span data-i18n="fieldImageUrl">Image URL (Optional)</span>
           <input type="text" name="image_url" placeholder="/images/products/nut-butter-1.jpg">
         </label>
         <label class="field full">
-          <span>İçindekiler (Virgülle ayırın) *</span>
-          <input type="text" name="ingredients" required placeholder="kavrulmuş badem, ayçiçek yağı, deniz tuzu">
+          <span data-i18n="fieldIngredients">Ingredients (Comma-separated) *</span>
+          <input type="text" name="ingredients" required placeholder="roasted almonds, sunflower oil, sea salt"
+            data-i18n-placeholder="fieldIngredientsPh">
         </label>
         <label class="field full">
-          <span>Ürün Açıklaması *</span>
+          <span data-i18n="fieldDesc">Product Description *</span>
           <textarea name="description" rows="3" required
-            placeholder="Ürünün tadı, kullanım alanı ve öne çıkan özelliklerini yazın..."></textarea>
+            placeholder="Describe taste, serving ideas, and highlights..."
+            data-i18n-placeholder="fieldDescPh"></textarea>
         </label>
       </div>
 
       <div id="addProductFeedback" class="feedback-box" hidden role="status"></div>
 
       <div class="dialog-footer">
-        <button type="button" class="btn btn-subtle" data-close-dialog>Vazgeç</button>
-        <button type="submit" id="saveProductBtn" class="btn btn-primary">Ürünü Kaydet ve Vektörle</button>
+        <button type="button" class="btn btn-subtle" data-close-dialog data-i18n="cancelBtn">Cancel</button>
+        <button type="submit" id="saveProductBtn" class="btn btn-primary" data-i18n="saveProductBtn">Save &amp; Vectorize Product</button>
       </div>
     </form>
   </dialog>
 
-  <!-- MODAL 3: Ürün Detay Penceresi (2 Sütunlu Düzen) -->
+  <!-- MODAL 3: Product Detail Modal (2-Column Editorial Layout) -->
   <dialog id="productDetailDialog" class="app-dialog detail-dialog" closedby="any" aria-labelledby="detailProductTitle">
     <div class="dialog-header">
       <div class="dialog-header-title">
         <span class="detail-brand-pill" id="detailBrandOrigin"></span>
-        <h2 id="detailProductTitle">Ürün Detayı</h2>
+        <h2 id="detailProductTitle" data-i18n="productDetailTitle">Product Details</h2>
       </div>
-      <button type="button" class="icon-btn dialog-close-btn" data-close-dialog aria-label="Pencereyi Kapat">×</button>
+      <button type="button" class="icon-btn dialog-close-btn" data-close-dialog aria-label="Close dialog"
+        data-i18n-aria="closeDialog">×</button>
     </div>
     <div id="productDetailBody" class="dialog-body detail-dialog-body"></div>
   </dialog>

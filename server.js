@@ -70,9 +70,15 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-app.get('/api/products/facets', async (_req, res) => {
+function resolveLang(req) {
+  const raw = req.query?.lang || req.body?.lang;
+  return searchService.normalizeLang(raw);
+}
+
+app.get('/api/products/facets', async (req, res) => {
   try {
-    const facets = await searchService.getCatalogFacets();
+    const lang = resolveLang(req);
+    const facets = await searchService.getCatalogFacets(lang);
     res.json(facets);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -81,8 +87,10 @@ app.get('/api/products/facets', async (_req, res) => {
 
 app.get('/api/products', async (req, res) => {
   try {
+    const lang = resolveLang(req);
     const [result, facets] = await Promise.all([
       searchService.hybridSearch({
+        lang,
         q: req.query.q,
         origin: req.query.origin,
         brand: req.query.brand,
@@ -103,7 +111,7 @@ app.get('/api/products', async (req, res) => {
         limit: req.query.limit,
         offset: req.query.offset,
       }),
-      searchService.getCatalogFacets(),
+      searchService.getCatalogFacets(lang),
     ]);
 
     res.json({
@@ -119,9 +127,10 @@ app.get('/api/products', async (req, res) => {
 
 app.get('/api/products/:id', async (req, res) => {
   try {
-    const product = await searchService.getProductById(req.params.id);
+    const lang = resolveLang(req);
+    const product = await searchService.getProductById(req.params.id, lang);
     if (!product) {
-      return res.status(404).json({ error: 'Ürün bulunamadı.' });
+      return res.status(404).json({ error: lang === 'tr' ? 'Ürün bulunamadı.' : 'Product not found.' });
     }
     res.json(product);
   } catch (err) {
@@ -131,10 +140,13 @@ app.get('/api/products/:id', async (req, res) => {
 
 app.post('/api/products', async (req, res) => {
   try {
-    const created = await searchService.createProduct(req.body || {});
+    const lang = resolveLang(req);
+    const created = await searchService.createProduct(req.body || {}, lang);
     res.status(201).json(created);
   } catch (err) {
-    const isValidation = /zorunludur|13 haneli|Geçerli bir|zaten başka|negatif/i.test(err.message);
+    const isValidation = /zorunludur|13 haneli|Geçerli bir|zaten başka|negatif|required|13 digits|valid price|valid weight|already registered|cannot be negative/i.test(
+      err.message
+    );
     res.status(isValidation ? 400 : 500).json({ error: err.message });
   }
 });
@@ -148,28 +160,45 @@ app.post('/api/products/reindex', async (req, res) => {
       ...summary,
     });
   } catch (err) {
+    const lang = resolveLang(req);
+    const classified = aiProvider.classifyAiError(err, lang);
     console.error('[POST /api/products/reindex] Hata:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.post('/api/assistant/chat', async (req, res) => {
-  try {
-    const { message, history } = req.body || {};
-    if (!message || !String(message).trim()) {
-      return res.status(400).json({ error: 'Lütfen bir soru yazın.' });
-    }
-
-    const response = await ragService.askAssistant(message, history);
-    res.json(response);
-  } catch (err) {
-    console.error('[POST /api/assistant/chat] Hata:', err.message);
-    res.status(502).json({
-      error: err.message,
-      activeAi: aiProvider.getActiveModels(),
+    res.status(classified.httpStatus || 500).json({
+      error: classified.userMessage,
+      code: classified.code,
+      retryable: classified.retryable,
     });
   }
 });
+
+async function handleAssistantChat(req, res) {
+  const lang = resolveLang(req);
+  try {
+    const { message, history } = req.body || {};
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({
+        error: lang === 'tr' ? 'Lütfen bir soru yazın.' : 'Please enter a question.',
+        code: 'INVALID_INPUT',
+        retryable: false,
+      });
+    }
+
+    const response = await ragService.askAssistant(message, history, { lang });
+    return res.json(response);
+  } catch (err) {
+    const classified = err.classified || aiProvider.classifyAiError(err, lang);
+    console.error(`[POST ${req.path}] AI Error (${classified.code}):`, classified.detail || err.message);
+    return res.status(classified.httpStatus || 503).json({
+      error: classified.userMessage,
+      code: classified.code,
+      retryable: classified.retryable,
+      activeAi: aiProvider.getActiveModels(),
+    });
+  }
+}
+
+app.post('/api/assistant/chat', handleAssistantChat);
+app.post('/api/chat', handleAssistantChat);
 
 app.get('/api/ai/config', (_req, res) => {
   res.json(aiProvider.getPublicConfig());
@@ -187,14 +216,18 @@ app.post('/api/ai/config', (req, res) => {
   }
 });
 
-app.post('/api/ai/test', async (_req, res) => {
+app.post('/api/ai/test', async (req, res) => {
+  const lang = resolveLang(req);
   try {
     const report = await aiProvider.testConnection();
     res.json(report);
   } catch (err) {
-    res.status(502).json({
+    const classified = aiProvider.classifyAiError(err, lang);
+    res.status(classified.httpStatus || 502).json({
       ok: false,
-      error: err.message,
+      error: classified.userMessage,
+      code: classified.code,
+      retryable: classified.retryable,
       activeAi: aiProvider.getActiveModels(),
     });
   }
